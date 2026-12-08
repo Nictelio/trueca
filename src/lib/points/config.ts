@@ -62,3 +62,17 @@ export const HORAS_PAGO_ANFITRION = 48;
 export const CUOTA_ANUAL_EUR = 81;
 export const CUOTA_FUNDADOR_EUR = 51;
 export const CASAS_FUNDADORAS = 200;
+
+/**
+ * Cuándo se cobra la cuota (decisión de Gus, 8-dic-2026): al confirmar el primer viaje como huésped,
+ * o al confirmar un intercambio recíproco o directo. Hospedar nunca genera cobro.
+ */
+export function requiereCuota(params: {
+  rol: "huesped" | "anfitrion";
+  modo: "reciproco" | "puntos" | "cadena" | "directo";
+  cuotaVigente: boolean;
+}): boolean {
+  if (params.cuotaVigente) return false;
+  if (params.modo === "reciproco" || params.modo === "directo") return true;
+  return params.rol === "huesped";
+}

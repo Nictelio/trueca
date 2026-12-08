@@ -139,7 +139,7 @@ function PerfilEjemplo() {
         <h2 className="font-semibold">Cuota anual</h2>
         <p className="text-[13px] leading-relaxed text-[#33403a]">
           Aún no pagas nada. La cuota de {CUOTA_ANUAL_EUR} € al año ({CUOTA_FUNDADOR_EUR} € con precio de fundador para las 200
-          primeras casas) se activa cuando cierras tu primer intercambio. Puedes pagar con tarjeta, Apple Pay, Google Pay
+          primeras casas) se cobra cuando confirmas tu primer viaje como huésped, o al confirmar un intercambio recíproco o directo. Hospedar no genera ningún cobro. Puedes pagar con tarjeta, Apple Pay, Google Pay
           o PayPal, y recibes la factura por correo. Si en 12 meses no repites, el año siguiente es gratis.
         </p>
       </section>

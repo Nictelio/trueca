@@ -37,11 +37,16 @@ export function Buscador({ casas, deEjemplo, qInicial = "" }: { casas: Casa[]; d
   }, [casas, q, modo, region, plazas]);
 
   return (
-    <div className="px-5 pt-4 pb-8 flex flex-col gap-4">
-      <h1 className="sr-only">Buscar casas</h1>
+    <div className="px-5 pt-6 pb-8 flex flex-col gap-5">
+      <header className="flex flex-col gap-1.5">
+        <h1 className="font-display text-3xl md:text-5xl font-bold tracking-tight">Encuentra tu próxima casa</h1>
+        <p className="text-[15px] md:text-lg text-suave">Pueblos, sierra y costa fuera de temporada, de socios verificados.</p>
+      </header>
       {deEjemplo && (
-        <p className="text-xs text-ocre bg-ocre-claro rounded-lg px-3 py-2">Versión de pruebas: estas casas son ejemplos inventados.</p>
+        <p className="self-start text-xs text-ocre bg-ocre-claro rounded-full px-3 py-1.5">Versión de pruebas: estas casas son ejemplos inventados.</p>
       )}
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr] items-start">
+      <div className="bg-white/95 backdrop-blur rounded-3xl shadow-xl shadow-[#9db8c0]/15 border border-linea p-5 flex flex-col gap-4 lg:sticky lg:top-24">
       <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
         Destino o pueblo
         <input
@@ -75,12 +80,16 @@ export function Buscador({ casas, deEjemplo, qInicial = "" }: { casas: Casa[]; d
           {[1, 2, 4, 6, 8].map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       </label>
+      </div>
+      <div className="flex flex-col gap-3">
       <p className="text-[13px] text-gris" aria-live="polite">
         {resultados.length === 1 ? "1 casa disponible" : `${resultados.length} casas disponibles`}
         {resultados.length === 0 && ". Prueba con otra zona o modo."}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {resultados.map((c) => <TarjetaCasa key={c.id} casa={c} />)}
+      </div>
+      </div>
       </div>
     </div>
   );

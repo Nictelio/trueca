@@ -106,13 +106,13 @@ export function Mensajes() {
   if (!abierta) {
     return (
       <div className="px-5 pt-5 pb-8 flex flex-col gap-2.5">
-        <h1 className="font-display text-2xl font-bold mb-1.5">Mensajes</h1>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-1.5">Mensajes</h1>
         {conversaciones.map((c) => (
           <button
             key={c.id}
             type="button"
             onClick={() => router.push(`/mensajes?con=${c.id}`)}
-            className="text-left flex gap-3 items-center bg-white border border-linea rounded-2xl p-3"
+            className="text-left flex gap-3 items-center bg-white border border-linea rounded-3xl shadow-sm p-3"
           >
             <span className="size-11 shrink-0 rounded-full bg-[#d8e2ec] grid place-items-center font-bold text-[#2a3b4d]" aria-hidden="true">{c.nombre.charAt(0)}</span>
             <span className="flex-1 min-w-0">

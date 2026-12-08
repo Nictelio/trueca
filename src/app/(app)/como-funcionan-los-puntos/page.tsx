@@ -27,14 +27,14 @@ function Tabla({ titulo, filas }: { titulo: string; filas: [string, string][] })
 }
 
 const Tarjeta = ({ children }: { children: React.ReactNode }) => (
-  <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-2.5">{children}</section>
+  <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-2.5">{children}</section>
 );
 
 export default function ComoFuncionanLosPuntos() {
   return (
     <div className="px-5 pt-6 pb-8 flex flex-col gap-4">
       <header>
-        <h1 className="font-display text-[26px] font-bold leading-tight mb-1.5">Cómo funcionan los puntos</h1>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight leading-tight mb-1.5">Cómo funcionan los puntos</h1>
         <p className="text-sm leading-relaxed text-suave">
           Ganas puntos cuando alguien se aloja en tu casa y los gastas cuando tú viajas. No se compran, no se venden y
           no se cambian por dinero: solo se consiguen hospedando.

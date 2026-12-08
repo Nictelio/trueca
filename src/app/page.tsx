@@ -112,7 +112,7 @@ export default function Inicio() {
               <Paisaje region="costa" className="size-full" titulo="Casas blancas junto al mar" />
             </div>
             <div className="absolute left-[6%] top-6 bg-white rounded-2xl shadow-lg px-4 py-3 text-sm max-w-[210px]">
-              <p className="font-semibold">Albarracín ⇄ Níjar</p>
+              <p className="font-semibold">Molina de Aragón ⇄ Níjar</p>
               <p className="text-gris text-xs">Intercambio recíproco · 5 noches</p>
             </div>
             <div className="absolute right-3 bottom-[52%] md:bottom-auto md:top-[60%] bg-pino text-white rounded-2xl shadow-lg px-4 py-3 text-sm">

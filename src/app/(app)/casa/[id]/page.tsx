@@ -6,7 +6,8 @@ import { CASAS, MODOS } from "@/lib/data/casas";
 import { obtenerCasa } from "@/lib/data/repositorio";
 import { EXTRAS, TIPOS } from "@/lib/points/config";
 import { Calculadora } from "@/components/Calculadora";
-import { IconoCasa, IconoVolver } from "@/components/Iconos";
+import { IconoVolver } from "@/components/Iconos";
+import { Paisaje } from "@/components/Paisaje";
 
 export function generateStaticParams() {
   return CASAS.map((c) => ({ id: c.id }));
@@ -31,16 +32,16 @@ async function Ficha({ params }: { params: PageProps<"/casa/[id]">["params"] }) 
 
   return (
     <article className="flex flex-col">
-      <div className="relative h-52 grid place-items-center text-tinta/45" style={{ background: casa.tono }}>
-        <IconoCasa className="size-16" />
+      <div className="relative h-60 md:h-80 md:mx-5 md:rounded-[28px] overflow-hidden md:shadow-xl">
+        <Paisaje region={casa.region} className="absolute inset-0 size-full" />
         <Link href="/buscar" aria-label="Volver a la búsqueda" className="absolute top-3 left-3 size-11 rounded-full bg-white grid place-items-center text-tinta">
           <IconoVolver />
         </Link>
-        <span className="absolute bottom-2.5 right-3 text-[11px] bg-white rounded-md px-2 py-0.5 text-tinta">Fotos próximamente</span>
+        <span className="absolute bottom-3 right-3 text-[11px] bg-white/90 rounded-full px-2.5 py-1 text-tinta">Ilustración: fotos próximamente</span>
       </div>
       <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
         <header className="flex flex-col gap-1.5">
-          <h1 className="font-display text-2xl font-bold leading-tight">{casa.titulo}</h1>
+          <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight leading-tight">{casa.titulo}</h1>
           <p className="text-sm text-suave">
             {casa.municipio}, {casa.provincia} · {TIPOS[casa.tipo].nombre} · {casa.plazas} plazas
           </p>
@@ -54,7 +55,7 @@ async function Ficha({ params }: { params: PageProps<"/casa/[id]">["params"] }) 
         {casa.extras.length > 0 && (
           <p className="text-sm text-suave">Incluye: {casa.extras.map((e) => EXTRAS[e].nombre.toLowerCase()).join(", ")}.</p>
         )}
-        <div className="flex items-center gap-3 bg-white border border-linea rounded-2xl p-3">
+        <div className="flex items-center gap-3 bg-white border border-linea rounded-3xl shadow-sm p-3">
           <div className="size-11 rounded-full bg-[#d8e2ec] grid place-items-center font-bold text-[#2a3b4d]" aria-hidden="true">
             {casa.anfitrion.nombre.charAt(0)}
           </div>

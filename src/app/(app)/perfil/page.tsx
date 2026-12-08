@@ -22,7 +22,7 @@ async function CuentaReal() {
   if (!usuario) {
     return (
       <div className="px-5 pt-8 pb-8 flex flex-col gap-3">
-        <h1 className="font-display text-2xl font-bold">Tu cuenta</h1>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Tu cuenta</h1>
         <p className="text-sm text-suave">Entra para ver tus casas, tus mensajes y tu saldo de puntos.</p>
         <Link href="/entrar?siguiente=/perfil" className="self-start bg-pino text-white font-semibold rounded-xl px-5 min-h-12 grid place-items-center">
           Entrar o crear cuenta
@@ -36,7 +36,7 @@ async function CuentaReal() {
     <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
       <div className="flex justify-between items-start gap-3">
         <div>
-          <h1 className="font-display text-[22px] font-bold">Tu cuenta</h1>
+          <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Tu cuenta</h1>
           <p className="text-[13px] text-gris break-all">{usuario.email}</p>
         </div>
         <form action="/auth/salir" method="post">
@@ -48,7 +48,7 @@ async function CuentaReal() {
         <p className="font-display font-bold text-[34px]">0 pts</p>
         <p className="text-xs text-[#ddebe3]">Recibirás 150 puntos de bienvenida al verificar tu identidad y tu vivienda.</p>
       </section>
-      <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-2.5">
+      <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-2.5">
         <div className="flex justify-between items-center">
           <h2 className="font-semibold">Mis casas</h2>
           <Link href="/publicar" className="text-pino font-semibold text-sm min-h-10 inline-flex items-center">Publicar otra</Link>
@@ -69,7 +69,7 @@ async function CuentaReal() {
           </ul>
         )}
       </section>
-      <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-1.5">
+      <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-1.5">
         <h2 className="font-semibold">Verificación</h2>
         <div className="flex justify-between text-sm">
           <span>Identidad</span>
@@ -126,7 +126,7 @@ function PerfilEjemplo() {
       <div className="flex gap-3.5 items-center">
         <span className="size-15 rounded-full bg-[#d8e2ec] grid place-items-center font-bold text-xl text-[#2a3b4d]" aria-hidden="true">L</span>
         <div>
-          <h1 className="font-display text-[22px] font-bold">Lucía R.</h1>
+          <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Lucía R.</h1>
           <p className="text-[13px] text-gris">Cortijo en la Sierra de Cazorla, Jaén</p>
         </div>
       </div>
@@ -139,7 +139,7 @@ function PerfilEjemplo() {
         </Link>
       </section>
 
-      <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-2.5">
+      <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-2.5">
         <h2 className="font-semibold">Verificación</h2>
         <dl className="flex flex-col gap-2 text-sm">
           <div className="flex justify-between"><dt>Identidad</dt><dd className="text-pino-oscuro font-semibold">Verificada</dd></div>
@@ -148,7 +148,7 @@ function PerfilEjemplo() {
         </dl>
       </section>
 
-      <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-2.5">
+      <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-2.5">
         <h2 className="font-semibold">Movimientos de puntos</h2>
         <ul className="flex flex-col gap-2.5">
           {MOVIMIENTOS.map((m) => (
@@ -162,7 +162,7 @@ function PerfilEjemplo() {
         </ul>
       </section>
 
-      <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-1.5">
+      <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-1.5">
         <h2 className="font-semibold">Cuota anual</h2>
         <p className="text-[13px] leading-relaxed text-[#33403a]">
           Aún no pagas nada. La cuota de {CUOTA_ANUAL_EUR} € al año ({CUOTA_FUNDADOR_EUR} € con precio de fundador para las 200

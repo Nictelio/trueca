@@ -8,7 +8,7 @@ export default function Entrar() {
   return (
     <div className="px-5 pt-8 pb-8 flex flex-col gap-4">
       <header>
-        <h1 className="font-display text-2xl font-bold mb-1.5">Entra o crea tu cuenta</h1>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-1.5">Entra o crea tu cuenta</h1>
         <p className="text-sm leading-relaxed text-suave">
           Te enviamos un enlace a tu correo para entrar. No hace falta contraseña. Si es la primera vez, la cuenta se
           crea sola.

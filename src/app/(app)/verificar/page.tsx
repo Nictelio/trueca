@@ -24,7 +24,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ estado?: st
   const t = TEXTOS[estado ?? "hecho"] ?? TEXTOS.hecho;
   return (
     <>
-      <h1 className="font-display text-2xl font-bold">{t.titulo}</h1>
+      <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">{t.titulo}</h1>
       <p className="text-sm text-suave">{t.texto}</p>
     </>
   );

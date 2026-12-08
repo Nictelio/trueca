@@ -1,4 +1,6 @@
-/** Páginas de la aplicación: columna estrecha, cómoda en el móvil y centrada en el ordenador. */
+import { MarcoPagina } from "@/components/MarcoPagina";
+
+/** Páginas de la aplicación: banda pastel arriba y columna cómoda, centrada en el ordenador. */
 export default function LayoutApp({ children }: LayoutProps<"/">) {
-  return <div className="w-full max-w-3xl mx-auto">{children}</div>;
+  return <MarcoPagina>{children}</MarcoPagina>;
 }

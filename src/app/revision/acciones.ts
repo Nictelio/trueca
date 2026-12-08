@@ -1,0 +1,30 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { supabaseServidor } from "@/lib/supabase/server";
+
+export type Resultado = { ok: boolean; mensaje: string } | null;
+
+/** Las comprobaciones de permisos viven en la base de datos (funciones revisar_casa y verificar_identidad_manual). */
+export async function revisarCasa(_previo: Resultado, datos: FormData): Promise<Resultado> {
+  const sb = await supabaseServidor();
+  if (!sb) return { ok: false, mensaje: "Supabase no está configurado." };
+  const casa = String(datos.get("casa") ?? "");
+  const aprobar = datos.get("decision") === "aprobar";
+  const motivo = String(datos.get("motivo") ?? "").trim();
+  if (!aprobar && !motivo) return { ok: false, mensaje: "Escribe el motivo del rechazo: el propietario lo verá." };
+  const { error } = await sb.rpc("revisar_casa", { p_casa: casa, p_aprobar: aprobar, p_motivo: motivo || null });
+  if (error) return { ok: false, mensaje: error.message };
+  revalidatePath("/revision");
+  return { ok: true, mensaje: aprobar ? "Casa publicada." : "Casa rechazada. El propietario verá el motivo." };
+}
+
+export async function verificarIdentidadManual(_previo: Resultado, datos: FormData): Promise<Resultado> {
+  const sb = await supabaseServidor();
+  if (!sb) return { ok: false, mensaje: "Supabase no está configurado." };
+  const perfil = String(datos.get("perfil") ?? "");
+  const { error } = await sb.rpc("verificar_identidad_manual", { p_perfil: perfil });
+  if (error) return { ok: false, mensaje: error.message };
+  revalidatePath("/revision");
+  return { ok: true, mensaje: "Identidad marcada como verificada por videollamada." };
+}

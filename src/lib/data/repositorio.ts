@@ -70,8 +70,20 @@ export async function misCasas(usuarioId: string) {
   if (!sb) return [];
   const { data } = await sb
     .from("casas")
-    .select("id,titulo,municipio,provincia,estado,creada_en")
+    .select("id,titulo,municipio,provincia,estado,motivo_rechazo,creada_en")
     .eq("propietario_id", usuarioId)
     .order("creada_en", { ascending: false });
   return data ?? [];
+}
+
+/** Datos de verificación del socio que ha entrado (su propia fila de perfiles). */
+export async function miPerfil(usuarioId: string) {
+  const sb = await supabaseServidor();
+  if (!sb) return null;
+  const { data } = await sb
+    .from("perfiles")
+    .select("nombre,identidad_estado,identidad_proveedor,es_revisor")
+    .eq("id", usuarioId)
+    .maybeSingle();
+  return data;
 }

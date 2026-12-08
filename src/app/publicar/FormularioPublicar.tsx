@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabaseNavegador } from "@/lib/supabase/cliente";
 import { EXTRAS, TIPOS, ZONAS, type Extra, type Tipo, type Zona } from "@/lib/points/config";
 import { valorNoche } from "@/lib/points/formula";
-import { MODOS, type Modo } from "@/lib/data/casas";
+import { MODOS, REGIONES, type Modo, type Region } from "@/lib/data/casas";
 import { pts } from "@/lib/format";
 
 const campo = "border border-[#cbd0c8] rounded-xl px-3.5 min-h-12 text-[15px] font-normal bg-white";
@@ -11,6 +13,13 @@ const campo = "border border-[#cbd0c8] rounded-xl px-3.5 min-h-12 text-[15px] fo
 export function FormularioPublicar() {
   const [titulo, setTitulo] = useState("");
   const [municipio, setMunicipio] = useState("");
+  const [provincia, setProvincia] = useState("");
+  const [region, setRegion] = useState<Region>("interior");
+  const [descripcion, setDescripcion] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+  const [deEjemplo, setDeEjemplo] = useState(false);
+  const router = useRouter();
   const [plazas, setPlazas] = useState(4);
   const [tipo, setTipo] = useState<Tipo>("pueblo");
   const [zona, setZona] = useState<Zona>("media");
@@ -32,7 +41,7 @@ export function FormularioPublicar() {
           «{titulo.trim() || "Tu casa"}» aparecerá en la búsqueda cuando comprobemos tu identidad y la titularidad de la
           vivienda. Mientras tanto ya puedes escribir a otros propietarios.
         </p>
-        <p className="text-xs text-gris">Versión de pruebas: todavía no se guarda nada.</p>
+        {deEjemplo && <p className="text-xs text-gris">Versión de pruebas: todavía no se guarda nada.</p>}
         <button type="button" onClick={() => setEnviado(false)} className="self-start border border-pino text-pino font-semibold rounded-xl px-4 min-h-11">
           Publicar otra casa
         </button>
@@ -43,9 +52,38 @@ export function FormularioPublicar() {
   return (
     <form
       className="px-5 pt-5 pb-8 flex flex-col gap-4"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        setEnviado(true);
+        setError("");
+        const sb = supabaseNavegador();
+        if (!sb) {
+          setDeEjemplo(true);
+          setEnviado(true);
+          return;
+        }
+        const { data: sesion } = await sb.auth.getUser();
+        if (!sesion.user) {
+          router.push("/entrar?siguiente=/publicar");
+          return;
+        }
+        setGuardando(true);
+        const { error } = await sb.from("casas").insert({
+          propietario_id: sesion.user.id,
+          titulo: titulo.trim(),
+          descripcion: descripcion.trim(),
+          municipio: municipio.trim(),
+          provincia: provincia.trim(),
+          region,
+          plazas,
+          tipo,
+          zona,
+          extras,
+          modos,
+          estado: "en_revision",
+        });
+        setGuardando(false);
+        if (error) setError("No hemos podido guardar la casa. Inténtalo de nuevo en unos minutos.");
+        else setEnviado(true);
       }}
     >
       <header>
@@ -56,9 +94,25 @@ export function FormularioPublicar() {
         Título del anuncio
         <input required value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ej.: Casa de pueblo con patio" className={campo} />
       </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+          Municipio
+          <input required value={municipio} onChange={(e) => setMunicipio(e.target.value)} placeholder="Ej.: Cazorla" className={campo} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+          Provincia
+          <input required value={provincia} onChange={(e) => setProvincia(e.target.value)} placeholder="Ej.: Jaén" className={campo} />
+        </label>
+      </div>
       <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
-        Municipio y provincia
-        <input required value={municipio} onChange={(e) => setMunicipio(e.target.value)} placeholder="Ej.: Cazorla, Jaén" className={campo} />
+        Entorno
+        <select value={region} onChange={(e) => setRegion(e.target.value as Region)} className={campo}>
+          {(Object.keys(REGIONES) as Region[]).map((r) => <option key={r} value={r}>{REGIONES[r]}</option>)}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+        Descripción
+        <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={4} maxLength={2000} placeholder="Cómo es la casa, qué hay cerca, normas…" className="border border-[#cbd0c8] rounded-xl px-3.5 py-2.5 text-[15px] font-normal bg-white" />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
@@ -115,7 +169,10 @@ export function FormularioPublicar() {
           En temporada baja, {pts(baja.huespedNoche)}/noche, y tú recibirías {pts(baja.anfitrionNoche)} con el bonus del 25 %.
         </p>
       </section>
-      <button type="submit" className="bg-pino text-white font-semibold rounded-xl min-h-12">Enviar a verificación</button>
+      {error && <p role="alert" className="text-sm text-ocre">{error}</p>}
+      <button type="submit" disabled={guardando} className="bg-pino text-white font-semibold rounded-xl min-h-12 disabled:opacity-60">
+        {guardando ? "Guardando…" : "Enviar a verificación"}
+      </button>
     </form>
   );
 }

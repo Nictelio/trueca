@@ -60,7 +60,7 @@ export default function Inicio() {
         <h2 className="font-display font-semibold text-lg">Publicar es gratis</h2>
         <p className="text-[13px] leading-relaxed text-[#ddebe3]">
           Registrarte, publicar y escribir mensajes no cuesta nada. Solo pagas la cuota anual de {CUOTA_ANUAL_EUR} € cuando
-          cierras tu primer intercambio ({CUOTA_FUNDADOR_EUR} € para las primeras 200 casas).
+          confirmas tu primer viaje ({CUOTA_FUNDADOR_EUR} € para las primeras 200 casas). Hospedar no cuesta nada.
         </p>
         <Link href="/publicar" className="self-start mt-1 bg-white text-pino-oscuro font-semibold text-sm rounded-xl px-4 min-h-11 grid place-items-center">
           Publicar mi casa

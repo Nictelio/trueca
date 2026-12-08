@@ -1,5 +1,18 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { IconoLogo } from "./Iconos";
+import { usuarioActual } from "@/lib/supabase/server";
+
+const estiloBoton = "bg-pino-claro text-pino-oscuro font-semibold text-sm rounded-full px-3 py-2 min-h-11 inline-flex items-center";
+
+async function BotonSesion() {
+  const usuario = await usuarioActual();
+  return (
+    <Link href={usuario ? "/perfil" : "/entrar"} className={estiloBoton}>
+      {usuario ? "Mi cuenta" : "Entrar"}
+    </Link>
+  );
+}
 
 export function Cabecera() {
   return (
@@ -10,12 +23,9 @@ export function Cabecera() {
           <span className="font-display font-bold text-xl tracking-tight">Trueca</span>
           <span className="text-[11px] text-gris border border-linea rounded-full px-2 py-0.5">beta</span>
         </Link>
-        <Link
-          href="/perfil"
-          className="bg-pino-claro text-pino-oscuro font-semibold text-sm rounded-full px-3 py-2 min-h-11 inline-flex items-center"
-        >
-          Mi cuenta
-        </Link>
+        <Suspense fallback={<span className={estiloBoton} aria-hidden="true">Cuenta</span>}>
+          <BotonSesion />
+        </Suspense>
       </div>
     </header>
   );

@@ -2,6 +2,74 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CUOTA_ANUAL_EUR, CUOTA_FUNDADOR_EUR } from "@/lib/points/config";
 import { num } from "@/lib/format";
+import { Suspense } from "react";
+import { supabaseConfigurado } from "@/lib/supabase/config";
+import { usuarioActual } from "@/lib/supabase/server";
+import { misCasas } from "@/lib/data/repositorio";
+
+const ESTADOS: Record<string, string> = {
+  borrador: "Borrador",
+  en_revision: "En revisión",
+  publicada: "Publicada",
+  pausada: "Pausada",
+  rechazada: "Rechazada",
+};
+
+async function CuentaReal() {
+  const usuario = await usuarioActual();
+  if (!usuario) {
+    return (
+      <div className="px-5 pt-8 pb-8 flex flex-col gap-3">
+        <h1 className="font-display text-2xl font-bold">Tu cuenta</h1>
+        <p className="text-sm text-suave">Entra para ver tus casas, tus mensajes y tu saldo de puntos.</p>
+        <Link href="/entrar?siguiente=/perfil" className="self-start bg-pino text-white font-semibold rounded-xl px-5 min-h-12 grid place-items-center">
+          Entrar o crear cuenta
+        </Link>
+      </div>
+    );
+  }
+  const casas = await misCasas(usuario.id);
+  return (
+    <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
+      <div className="flex justify-between items-start gap-3">
+        <div>
+          <h1 className="font-display text-[22px] font-bold">Tu cuenta</h1>
+          <p className="text-[13px] text-gris break-all">{usuario.email}</p>
+        </div>
+        <form action="/auth/salir" method="post">
+          <button type="submit" className="border border-[#cbd0c8] bg-white rounded-xl px-3 min-h-10 text-sm font-semibold">Salir</button>
+        </form>
+      </div>
+      <section className="bg-pino-oscuro text-white rounded-2xl p-4 flex flex-col gap-1">
+        <h2 className="text-[13px] text-[#ddebe3] font-normal">Saldo de puntos</h2>
+        <p className="font-display font-bold text-[34px]">0 pts</p>
+        <p className="text-xs text-[#ddebe3]">Recibirás 150 puntos de bienvenida al verificar tu identidad y tu vivienda.</p>
+      </section>
+      <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-2.5">
+        <div className="flex justify-between items-center">
+          <h2 className="font-semibold">Mis casas</h2>
+          <Link href="/publicar" className="text-pino font-semibold text-sm min-h-10 inline-flex items-center">Publicar otra</Link>
+        </div>
+        {casas.length === 0 ? (
+          <p className="text-sm text-suave">Aún no has publicado ninguna casa.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {casas.map((c) => (
+              <li key={c.id} className="flex justify-between gap-3 text-sm">
+                <span>{c.titulo}<span className="block text-xs text-gris">{c.municipio}, {c.provincia}</span></span>
+                <span className="text-xs font-semibold text-ocre whitespace-nowrap">{ESTADOS[c.estado] ?? c.estado}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-1.5">
+        <h2 className="font-semibold">Verificación</h2>
+        <p className="text-[13px] text-suave">La verificación de identidad se activará en las próximas semanas. Te avisaremos por correo.</p>
+      </section>
+    </div>
+  );
+}
 
 export const metadata: Metadata = { title: "Mi perfil" };
 
@@ -14,6 +82,17 @@ const MOVIMIENTOS = [
 ];
 
 export default function Perfil() {
+  if (supabaseConfigurado) {
+    return (
+      <Suspense fallback={<p className="px-5 pt-6 text-sm text-gris">Cargando tu cuenta…</p>}>
+        <CuentaReal />
+      </Suspense>
+    );
+  }
+  return <PerfilEjemplo />;
+}
+
+function PerfilEjemplo() {
   const saldo = MOVIMIENTOS.reduce((s, m) => s + m.puntos, 0);
   return (
     <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
@@ -60,7 +139,7 @@ export default function Perfil() {
         <h2 className="font-semibold">Cuota anual</h2>
         <p className="text-[13px] leading-relaxed text-[#33403a]">
           Aún no pagas nada. La cuota de {CUOTA_ANUAL_EUR} € al año ({CUOTA_FUNDADOR_EUR} € con precio de fundador para las 200
-          primeras casas) se activa cuando cierras tu primer intercambio. Puedes pagar con tarjeta, Apple Pay, Google Pay
+          primeras casas) se cobra cuando confirmas tu primer viaje como huésped, o al confirmar un intercambio recíproco o directo. Hospedar no genera ningún cobro. Puedes pagar con tarjeta, Apple Pay, Google Pay
           o PayPal, y recibes la factura por correo. Si en 12 meses no repites, el año siguiente es gratis.
         </p>
       </section>

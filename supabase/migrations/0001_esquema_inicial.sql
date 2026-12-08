@@ -34,12 +34,14 @@ create table public.casas (
   descripcion text not null default '',
   municipio text not null,
   provincia text not null,
+  region text not null default 'interior' check (region in ('interior', 'costa', 'montana')),
   -- Ubicación aproximada (se muestra con un radio, nunca la dirección exacta hasta confirmar).
   ubicacion geography (point, 4326),
   plazas int not null check (plazas between 1 and 30),
   tipo tipo_casa not null,
   extras text[] not null default '{}',
   zona zona_casa not null default 'media',
+  poca_oferta boolean not null default false, -- lo marca el sistema (menos de 10 casas en 30 km)
   descuento numeric(3, 2) not null default 0 check (descuento between 0 and 0.2),
   modos modo_intercambio[] not null default '{reciproco,puntos,cadena}',
   estado text not null default 'borrador'
@@ -204,7 +206,9 @@ alter table public.cuotas enable row level security;
 
 create policy "perfil propio" on public.perfiles for all using (id = auth.uid()) with check (id = auth.uid());
 create policy "casas publicadas visibles" on public.casas for select using (estado = 'publicada' or propietario_id = auth.uid());
-create policy "casas propias" on public.casas for all using (propietario_id = auth.uid()) with check (propietario_id = auth.uid());
+-- El propietario no puede publicarse a sí mismo: 'publicada' y 'rechazada' solo las pone el equipo tras verificar.
+create policy "casas propias" on public.casas for all using (propietario_id = auth.uid())
+  with check (propietario_id = auth.uid() and estado in ('borrador', 'en_revision', 'pausada'));
 create policy "verificacion propia" on public.verificaciones_vivienda for select
   using (exists (select 1 from public.casas c where c.id = casa_id and c.propietario_id = auth.uid()));
 create policy "disponibilidad visible" on public.disponibilidad for select using (true);
@@ -231,3 +235,27 @@ create policy "cuota propia" on public.cuotas for select using (perfil_id = auth
 -- nunca desde el navegador.
 
 insert into public.cuentas_puntos (sistema) values ('emision'), ('retirada'), ('retencion');
+
+-- Al registrarse alguien, se crea su perfil y su cuenta de puntos.
+create function public.al_registrarse() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.perfiles (id, nombre) values (new.id, coalesce(split_part(new.email, '@', 1), 'Socio'));
+  insert into public.cuentas_puntos (perfil_id) values (new.id);
+  return new;
+end $$;
+create trigger al_registrarse after insert on auth.users
+  for each row execute function public.al_registrarse();
+
+-- Permisos de la API (el acceso automático a tablas nuevas está desactivado en el proyecto).
+-- Las políticas de seguridad por filas de arriba limitan qué filas ve cada uno.
+grant usage on schema public to anon, authenticated;
+grant select on public.casas, public.disponibilidad to anon, authenticated;
+grant insert, update, delete on public.casas, public.disponibilidad to authenticated;
+grant select, update (nombre) on public.perfiles to authenticated;
+grant select on public.verificaciones_vivienda, public.intercambios, public.estancias,
+  public.cuentas_puntos, public.movimientos_puntos, public.conversaciones, public.participantes,
+  public.cuotas to authenticated;
+grant select, insert on public.mensajes to authenticated;
+grant select on public.saldos to authenticated;
+alter view public.saldos set (security_invoker = true);

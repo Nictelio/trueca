@@ -86,3 +86,15 @@ describe("cancelaciones", () => {
     expect(cancelarEstancia({ quien: "anfitrion", puntosPagados: 100, diasAntes: 45, cancelacionesAnfitrion12m: 2 }).suspension).toBe(true);
   });
 });
+
+import { requiereCuota } from "./config";
+describe("cuándo se cobra la cuota", () => {
+  it("huésped con puntos paga; anfitrión no", () => {
+    expect(requiereCuota({ rol: "huesped", modo: "puntos", cuotaVigente: false })).toBe(true);
+    expect(requiereCuota({ rol: "anfitrion", modo: "puntos", cuotaVigente: false })).toBe(false);
+  });
+  it("recíproco y directo se cobran al confirmar; con cuota vigente, nunca", () => {
+    expect(requiereCuota({ rol: "anfitrion", modo: "reciproco", cuotaVigente: false })).toBe(true);
+    expect(requiereCuota({ rol: "huesped", modo: "directo", cuotaVigente: true })).toBe(false);
+  });
+});

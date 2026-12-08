@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CASAS, MODOS, REGIONES, type Modo, type Region } from "@/lib/data/casas";
+import { MODOS, REGIONES, type Casa, type Modo, type Region } from "@/lib/data/casas";
 import { TarjetaCasa } from "@/components/TarjetaCasa";
 
 function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -19,7 +19,7 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
 
 const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function Buscador() {
+export function Buscador({ casas, deEjemplo }: { casas: Casa[]; deEjemplo: boolean }) {
   const [q, setQ] = useState("");
   const [modo, setModo] = useState<Modo | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
@@ -27,18 +27,21 @@ export function Buscador() {
 
   const resultados = useMemo(() => {
     const t = normalizar(q.trim());
-    return CASAS.filter(
+    return casas.filter(
       (c) =>
         (!t || normalizar(`${c.titulo} ${c.municipio} ${c.provincia}`).includes(t)) &&
         (!modo || c.modos.includes(modo)) &&
         (!region || c.region === region) &&
         c.plazas >= plazas,
     );
-  }, [q, modo, region, plazas]);
+  }, [casas, q, modo, region, plazas]);
 
   return (
     <div className="px-5 pt-4 pb-8 flex flex-col gap-4">
       <h1 className="sr-only">Buscar casas</h1>
+      {deEjemplo && (
+        <p className="text-xs text-ocre bg-ocre-claro rounded-lg px-3 py-2">Versión de pruebas: estas casas son ejemplos inventados.</p>
+      )}
       <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
         Destino o pueblo
         <input

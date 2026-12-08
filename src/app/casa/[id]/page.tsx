@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CASAS, MODOS, getCasa } from "@/lib/data/casas";
+import { Suspense } from "react";
+import { CASAS, MODOS } from "@/lib/data/casas";
+import { obtenerCasa } from "@/lib/data/repositorio";
 import { EXTRAS, TIPOS } from "@/lib/points/config";
 import { Calculadora } from "@/components/Calculadora";
 import { IconoCasa, IconoVolver } from "@/components/Iconos";
@@ -11,12 +13,20 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/casa/[id]">): Promise<Metadata> {
-  const casa = getCasa((await params).id);
+  const casa = await obtenerCasa((await params).id);
   return casa ? { title: `${casa.titulo} en ${casa.municipio}`, description: casa.descripcion } : {};
 }
 
-export default async function FichaCasa({ params }: PageProps<"/casa/[id]">) {
-  const casa = getCasa((await params).id);
+export default function FichaCasa({ params }: PageProps<"/casa/[id]">) {
+  return (
+    <Suspense fallback={<p className="px-5 pt-6 text-sm text-gris">Cargando casa…</p>}>
+      <Ficha params={params} />
+    </Suspense>
+  );
+}
+
+async function Ficha({ params }: { params: PageProps<"/casa/[id]">["params"] }) {
+  const casa = await obtenerCasa((await params).id);
   if (!casa) notFound();
 
   return (

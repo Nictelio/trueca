@@ -34,3 +34,13 @@ Requiere Node 20 o superior. Copia `.env.example` como `.env.local` cuando haya 
   (en España no se puede cobrar recargo por pagar con tarjeta). Métodos: tarjeta, Apple Pay, Google Pay y PayPal.
 - Facturas: Stripe Invoicing con una app compatible con VERI\*FACTU.
 - Los puntos no se compran ni se venden. Todos los parámetros de la fórmula están en `src/lib/points/config.ts`.
+
+## Activar Supabase
+
+1. En Supabase: *SQL Editor* → pega el contenido de `supabase/migrations/0001_esquema_inicial.sql` → *Run*.
+2. En Supabase: *Authentication → URL Configuration* → *Site URL* = la dirección de la web en Vercel, y añade
+   `https://<tu-web>/auth/confirmar` en *Redirect URLs*.
+3. En Vercel: *Settings → Environment Variables* → añade `NEXT_PUBLIC_SUPABASE_URL` y
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase: *Project Settings → API Keys*) y vuelve a desplegar.
+
+Las casas nuevas se guardan "en revisión"; solo el equipo puede pasarlas a "publicada" tras verificarlas.

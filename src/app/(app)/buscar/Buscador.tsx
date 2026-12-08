@@ -19,8 +19,8 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
 
 const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function Buscador({ casas, deEjemplo }: { casas: Casa[]; deEjemplo: boolean }) {
-  const [q, setQ] = useState("");
+export function Buscador({ casas, deEjemplo, qInicial = "" }: { casas: Casa[]; deEjemplo: boolean; qInicial?: string }) {
+  const [q, setQ] = useState(qInicial);
   const [modo, setModo] = useState<Modo | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const [plazas, setPlazas] = useState(1);

@@ -15,7 +15,7 @@ const ENLACES = [
 export function BarraNavegacion() {
   const ruta = usePathname();
   return (
-    <nav aria-label="Navegación principal" className="fixed bottom-0 inset-x-0 z-10 bg-white border-t border-linea">
+    <nav aria-label="Navegación principal" className="md:hidden fixed bottom-0 inset-x-0 z-10 bg-white border-t border-linea">
       <ul className="max-w-3xl mx-auto flex justify-around px-1 pt-1.5 pb-3">
         {ENLACES.map(({ href, texto, Icono, activo }) => {
           const on = activo(ruta);

@@ -5,7 +5,9 @@ import { num } from "@/lib/format";
 import { Suspense } from "react";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 import { usuarioActual } from "@/lib/supabase/server";
-import { misCasas } from "@/lib/data/repositorio";
+import { miPerfil, misCasas } from "@/lib/data/repositorio";
+
+const IDENTIDAD: Record<string, string> = { pendiente: "Sin verificar", verificada: "Verificada", rechazada: "No superada" };
 
 const ESTADOS: Record<string, string> = {
   borrador: "Borrador",
@@ -28,7 +30,8 @@ async function CuentaReal() {
       </div>
     );
   }
-  const casas = await misCasas(usuario.id);
+  const [casas, perfil] = await Promise.all([misCasas(usuario.id), miPerfil(usuario.id)]);
+  const identidad = perfil?.identidad_estado ?? "pendiente";
   return (
     <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
       <div className="flex justify-between items-start gap-3">
@@ -55,9 +58,12 @@ async function CuentaReal() {
         ) : (
           <ul className="flex flex-col gap-2">
             {casas.map((c) => (
-              <li key={c.id} className="flex justify-between gap-3 text-sm">
+              <li key={c.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
                 <span>{c.titulo}<span className="block text-xs text-gris">{c.municipio}, {c.provincia}</span></span>
                 <span className="text-xs font-semibold text-ocre whitespace-nowrap">{ESTADOS[c.estado] ?? c.estado}</span>
+                {c.estado === "rechazada" && c.motivo_rechazo && (
+                  <span className="basis-full text-xs text-suave">Motivo: {c.motivo_rechazo}</span>
+                )}
               </li>
             ))}
           </ul>
@@ -65,8 +71,29 @@ async function CuentaReal() {
       </section>
       <section className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-1.5">
         <h2 className="font-semibold">Verificación</h2>
-        <p className="text-[13px] text-suave">La verificación de identidad se activará en las próximas semanas. Te avisaremos por correo.</p>
+        <div className="flex justify-between text-sm">
+          <span>Identidad</span>
+          <span className={identidad === "verificada" ? "text-pino-oscuro font-semibold" : "text-ocre font-semibold"}>
+            {IDENTIDAD[identidad] ?? identidad}
+          </span>
+        </div>
+        {identidad !== "verificada" && (
+          <form action="/verificar/iniciar" method="post" className="flex flex-col gap-1.5">
+            <p className="text-[13px] text-suave">
+              Necesitas verificar tu identidad para publicar tu casa y recibir los 150 puntos de bienvenida. Tarda unos 2 minutos: foto de tu DNI y un selfie.
+            </p>
+            <button type="submit" className="self-start bg-pino text-white font-semibold rounded-xl px-4 min-h-11">
+              {identidad === "rechazada" ? "Intentarlo de nuevo" : "Verificar mi identidad"}
+            </button>
+            <p className="text-xs text-gris">¿Prefieres no usar biometría? Te verificamos por videollamada.</p>
+          </form>
+        )}
       </section>
+      {perfil?.es_revisor && (
+        <Link href="/revision" className="self-start text-pino font-semibold text-sm min-h-10 inline-flex items-center">
+          Ir al panel de revisión
+        </Link>
+      )}
     </div>
   );
 }

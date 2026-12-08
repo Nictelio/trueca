@@ -44,3 +44,21 @@ Requiere Node 20 o superior. Copia `.env.example` como `.env.local` cuando haya 
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase: *Project Settings → API Keys*) y vuelve a desplegar.
 
 Las casas nuevas se guardan "en revisión"; solo el equipo puede pasarlas a "publicada" tras verificarlas.
+
+## Panel de revisión
+
+1. Ejecuta `supabase/migrations/0002_revision_y_verificacion.sql` en el *SQL Editor*.
+2. Entra en la web con tu correo una vez (se crea tu perfil) y hazte revisor en el *SQL Editor*:
+   `update public.perfiles set es_revisor = true where id = (select id from auth.users where email = 'tu@correo');`
+3. En `/revision` verás las casas pendientes. Solo se puede publicar si la identidad del propietario está
+   verificada (por Didit o a mano por videollamada). Si rechazas, el motivo es obligatorio y el propietario lo ve en su perfil.
+
+## Activar Didit (verificación de identidad)
+
+1. Crea la cuenta en Didit y un *workflow* de verificación de identidad (documento + prueba de vida).
+2. En Didit, añade un webhook a `https://<tu-web>/api/didit/webhook` con el evento `status.updated`.
+3. En Vercel añade como **Secreto**: `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`, `DIDIT_WEBHOOK_SECRET` y
+   `SUPABASE_SECRET_KEY` (Supabase: *API Keys → Secret keys*). Vuelve a desplegar.
+
+Sin estas claves, el botón "Verificar mi identidad" explica que de momento se verifica por videollamada.
+Solo guardamos el resultado (verificada o no) y el id de la sesión; el documento y el selfie se quedan en Didit.

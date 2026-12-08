@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CASAS, MODOS } from "@/lib/data/casas";
-import { obtenerCasa } from "@/lib/data/repositorio";
+import { connection } from "next/server";
+import { disponibilidadCasa, obtenerCasa, resenasCasa } from "@/lib/data/repositorio";
+import { aIso, nochesLibresDesde } from "@/lib/calendario";
+import { Calendario } from "@/components/Calendario";
+import { ListaResenas, Estrellas } from "@/components/Resenas";
 import { EXTRAS, TIPOS } from "@/lib/points/config";
 import { Calculadora } from "@/components/Calculadora";
 import { IconoVolver } from "@/components/Iconos";
@@ -68,12 +72,54 @@ async function Ficha({ params }: { params: PageProps<"/casa/[id]">["params"] }) 
             </p>
           </div>
         </div>
+        <section aria-labelledby="disponibilidad-t" className="bg-white border border-linea rounded-3xl shadow-sm p-5 flex flex-col gap-3">
+          <h2 id="disponibilidad-t" className="font-semibold text-lg">Fechas libres</h2>
+          <Suspense fallback={<p className="text-sm text-gris">Cargando calendario…</p>}>
+            <Disponibilidad casaId={casa.id} />
+          </Suspense>
+        </section>
         <Calculadora casa={casa} anfitrion={casa.anfitrion.nombre} />
         <Link href={`/mensajes?con=${casa.anfitrion.id}`} className="bg-pino text-white font-semibold rounded-xl min-h-12 grid place-items-center">
           Escribir a {casa.anfitrion.nombre}
         </Link>
         <p className="text-xs text-gris text-center">Desde el chat puedes proponer un intercambio recíproco, con puntos o directo.</p>
+        <section aria-labelledby="resenas-t" className="bg-white border border-linea rounded-3xl shadow-sm p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="resenas-t" className="font-semibold text-lg">Reseñas de huéspedes</h2>
+            {casa.valoracionMedia !== null && (
+              <span className="flex items-center gap-1.5 text-sm font-semibold">
+                <Estrellas nota={casa.valoracionMedia} /> {casa.valoracionMedia.toLocaleString("es-ES")}
+              </span>
+            )}
+          </div>
+          <Suspense fallback={<p className="text-sm text-gris">Cargando reseñas…</p>}>
+            <Resenas casaId={casa.id} />
+          </Suspense>
+          <p className="text-xs text-gris">
+            Solo pueden opinar quienes se han alojado de verdad. Las reseñas se publican cuando escriben los dos o pasan 14 días, para que nadie condicione al otro.
+          </p>
+        </section>
       </div>
     </article>
   );
+}
+
+async function Disponibilidad({ casaId }: { casaId: string }) {
+  await connection();
+  const hoy = aIso(new Date());
+  const periodos = await disponibilidadCasa(casaId, hoy);
+  const libres = nochesLibresDesde(periodos, hoy);
+  return (
+    <>
+      <p className="text-sm text-suave">
+        {libres > 0 ? `${libres} noches libres en los próximos meses. Escribe al anfitrión para proponer fechas.` : "El anfitrión aún no ha marcado fechas libres. Puedes escribirle igualmente."}
+      </p>
+      <Calendario periodos={periodos} hoy={hoy} meses={3} />
+    </>
+  );
+}
+
+async function Resenas({ casaId }: { casaId: string }) {
+  const resenas = await resenasCasa(casaId);
+  return <ListaResenas resenas={resenas} vacio="Aún no hay reseñas. Aparecerán tras los primeros intercambios en esta casa." />;
 }

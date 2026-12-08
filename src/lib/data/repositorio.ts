@@ -2,6 +2,7 @@ import "server-only";
 import { CASAS, getCasa as getCasaEjemplo, type Casa, type Modo, type Region } from "./casas";
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Extra, Tipo, Zona } from "@/lib/points/config";
+import { periodosEjemplo, type Periodo } from "@/lib/calendario";
 
 const TONOS = ["#dce7df", "#e4e9ef", "#dde6d6", "#eae5d8", "#e6e2ec", "#d9e4e2"];
 
@@ -53,7 +54,16 @@ export async function listarCasas(): Promise<{ casas: Casa[]; deEjemplo: boolean
   if (!sb) return { casas: CASAS, deEjemplo: true };
   const { data, error } = await sb.from("casas").select(COLUMNAS_CASA).eq("estado", "publicada").limit(200);
   if (error || !data?.length) return { casas: CASAS, deEjemplo: true };
-  return { casas: (data as FilaCasa[]).map(filaACasa), deEjemplo: false };
+  return { casas: await conMedias((data as FilaCasa[]).map(filaACasa)), deEjemplo: false };
+}
+
+/** Añade la nota media que dejan los huéspedes (vista medias_casa). */
+async function conMedias(casas: Casa[]): Promise<Casa[]> {
+  const sb = await supabaseServidor();
+  if (!sb || casas.length === 0) return casas;
+  const { data } = await sb.from("medias_casa").select("casa_id,media").in("casa_id", casas.map((c) => c.id));
+  const medias = new Map((data ?? []).map((m: { casa_id: string; media: number }) => [m.casa_id, Number(m.media)]));
+  return casas.map((c) => ({ ...c, valoracionMedia: medias.get(c.id) ?? null }));
 }
 
 export async function obtenerCasa(id: string): Promise<Casa | undefined> {
@@ -62,7 +72,101 @@ export async function obtenerCasa(id: string): Promise<Casa | undefined> {
   const sb = await supabaseServidor();
   if (!sb || !/^[0-9a-f-]{36}$/i.test(id)) return undefined;
   const { data } = await sb.from("casas").select(COLUMNAS_CASA).eq("id", id).maybeSingle();
-  return data ? filaACasa(data as FilaCasa) : undefined;
+  if (!data) return undefined;
+  const [casa] = await conMedias([filaACasa(data as FilaCasa)]);
+  return casa;
+}
+
+/** Periodos libres de una casa desde hoy. Las de ejemplo tienen periodos inventados. */
+export async function disponibilidadCasa(casaId: string, hoy: string): Promise<Periodo[]> {
+  const i = CASAS.findIndex((c) => c.id === casaId);
+  if (i >= 0) return periodosEjemplo(i, hoy);
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const { data } = await sb
+    .from("disponibilidad")
+    .select("desde,hasta")
+    .eq("casa_id", casaId)
+    .gt("hasta", hoy)
+    .order("desde");
+  return (data ?? []) as Periodo[];
+}
+
+export type ResenaPublica = {
+  id: string;
+  rol_autor: "huesped" | "anfitrion";
+  nota_general: number;
+  nota_limpieza: number | null;
+  nota_fidelidad: number | null;
+  nota_llegada: number | null;
+  nota_comunicacion: number | null;
+  nota_cuidado: number | null;
+  nota_normas: number | null;
+  texto: string;
+  respuesta: string | null;
+  publicada_en: string;
+  autor_nombre: string;
+  destinatario_id: string;
+  casa_id: string;
+};
+
+const COLUMNAS_RESENA =
+  "id,rol_autor,nota_general,nota_limpieza,nota_fidelidad,nota_llegada,nota_comunicacion,nota_cuidado,nota_normas,texto,respuesta,publicada_en,autor_nombre,destinatario_id,casa_id";
+
+/** Lo que han escrito los huéspedes sobre una casa. */
+export async function resenasCasa(casaId: string): Promise<ResenaPublica[]> {
+  if (getCasaEjemplo(casaId)) return [];
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const { data } = await sb
+    .from("resenas_publicas")
+    .select(COLUMNAS_RESENA)
+    .eq("casa_id", casaId)
+    .eq("rol_autor", "huesped")
+    .order("publicada_en", { ascending: false })
+    .limit(30);
+  return (data ?? []) as ResenaPublica[];
+}
+
+/** Reseñas publicadas sobre el socio (como anfitrión o como huésped). */
+export async function resenasRecibidas(usuarioId: string): Promise<ResenaPublica[]> {
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const { data } = await sb
+    .from("resenas_publicas")
+    .select(COLUMNAS_RESENA)
+    .eq("destinatario_id", usuarioId)
+    .order("publicada_en", { ascending: false })
+    .limit(30);
+  return (data ?? []) as ResenaPublica[];
+}
+
+export type EstanciaPorResenar = { id: string; salida: string; titulo: string; rol: "huesped" | "anfitrion" };
+
+/** Estancias terminadas hace 14 días o menos en las que el socio aún no ha dejado su reseña. */
+export async function resenasPendientes(usuarioId: string, hoy: string, hace14: string): Promise<EstanciaPorResenar[]> {
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const [{ data: estancias }, { data: mias }] = await Promise.all([
+    sb
+      .from("estancias")
+      .select("id,salida,huesped_id,casa:casas(titulo,propietario_id),intercambio:intercambios(estado)")
+      .lte("salida", hoy)
+      .gte("salida", hace14),
+    sb.from("resenas").select("estancia_id").eq("autor_id", usuarioId),
+  ]);
+  const hechas = new Set((mias ?? []).map((r: { estancia_id: string }) => r.estancia_id));
+  type Fila = {
+    id: string;
+    salida: string;
+    huesped_id: string;
+    casa: { titulo: string; propietario_id: string } | null;
+    intercambio: { estado: string } | null;
+  };
+  const noRealizada = new Set(["cancelado", "caducado", "propuesto"]);
+  return ((estancias ?? []) as unknown as Fila[])
+    .filter((e) => !hechas.has(e.id) && e.casa && !noRealizada.has(e.intercambio?.estado ?? "propuesto"))
+    .map((e) => ({ id: e.id, salida: e.salida, titulo: e.casa!.titulo, rol: e.huesped_id === usuarioId ? "huesped" : "anfitrion" }));
 }
 
 export async function misCasas(usuarioId: string) {

@@ -5,7 +5,10 @@ import { num } from "@/lib/format";
 import { Suspense } from "react";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 import { usuarioActual } from "@/lib/supabase/server";
-import { miPerfil, misCasas } from "@/lib/data/repositorio";
+import { miPerfil, misCasas, resenasPendientes, resenasRecibidas } from "@/lib/data/repositorio";
+import { aIso, sumarDias } from "@/lib/calendario";
+import { ListaResenas } from "@/components/Resenas";
+import { FormularioRespuesta } from "../resenas/Formularios";
 
 const IDENTIDAD: Record<string, string> = { pendiente: "Sin verificar", verificada: "Verificada", rechazada: "No superada" };
 
@@ -30,7 +33,13 @@ async function CuentaReal() {
       </div>
     );
   }
-  const [casas, perfil] = await Promise.all([misCasas(usuario.id), miPerfil(usuario.id)]);
+  const hoy = aIso(new Date());
+  const [casas, perfil, pendientes, recibidas] = await Promise.all([
+    misCasas(usuario.id),
+    miPerfil(usuario.id),
+    resenasPendientes(usuario.id, hoy, sumarDias(hoy, -14)),
+    resenasRecibidas(usuario.id),
+  ]);
   const identidad = perfil?.identidad_estado ?? "pendiente";
   return (
     <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
@@ -60,7 +69,12 @@ async function CuentaReal() {
             {casas.map((c) => (
               <li key={c.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm">
                 <span>{c.titulo}<span className="block text-xs text-gris">{c.municipio}, {c.provincia}</span></span>
-                <span className="text-xs font-semibold text-ocre whitespace-nowrap">{ESTADOS[c.estado] ?? c.estado}</span>
+                <span className="flex flex-col items-end gap-1">
+                  <span className="text-xs font-semibold text-ocre whitespace-nowrap">{ESTADOS[c.estado] ?? c.estado}</span>
+                  <Link href={`/perfil/casas/${c.id}/calendario`} className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">
+                    Calendario
+                  </Link>
+                </span>
                 {c.estado === "rechazada" && c.motivo_rechazo && (
                   <span className="basis-full text-xs text-suave">Motivo: {c.motivo_rechazo}</span>
                 )}
@@ -68,6 +82,27 @@ async function CuentaReal() {
             ))}
           </ul>
         )}
+      </section>
+      {pendientes.length > 0 && (
+        <section className="bg-ocre-claro border border-[#f0d9c2] rounded-3xl p-4 flex flex-col gap-2">
+          <h2 className="font-semibold">Reseñas pendientes</h2>
+          <ul className="flex flex-col gap-1.5">
+            {pendientes.map((e) => (
+              <li key={e.id}>
+                <Link href={`/resenas/${e.id}`} className="text-sm font-semibold text-ocre min-h-10 inline-flex items-center">
+                  {e.rol === "huesped" ? `Valora tu estancia en ${e.titulo}` : `Valora a tus huéspedes en ${e.titulo}`} →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-3">
+        <h2 className="font-semibold">Reseñas sobre ti</h2>
+        <ListaResenas resenas={recibidas} vacio="Todavía no tienes reseñas. Llegarán después de tus primeros intercambios." />
+        {recibidas.filter((r) => !r.respuesta).map((r) => (
+          <FormularioRespuesta key={r.id} resena={r.id} />
+        ))}
       </section>
       <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-1.5">
         <h2 className="font-semibold">Verificación</h2>

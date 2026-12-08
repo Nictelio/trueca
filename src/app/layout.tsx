@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Cabecera } from "@/components/Cabecera";
-import { BarraNavegacion } from "@/components/BarraNavegacion";
+import { Suspense } from "react";
+import { Barra, BarraNavegacion } from "@/components/BarraNavegacion";
 import { Pie } from "@/components/Pie";
 
 export const metadata: Metadata = {
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <Pie />
-        <BarraNavegacion />
+        <Suspense fallback={<Barra />}>
+          <BarraNavegacion />
+        </Suspense>
       </body>
     </html>
   );

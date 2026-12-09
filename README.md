@@ -106,3 +106,13 @@ Solo guardamos el resultado (verificada o no) y el id de la sesión; el document
   - pasa los intercambios a "en curso" y a "completado";
   - paga a los anfitriones 48 h después de la llegada.
 - **Corrección.** Las comprobaciones del libro de puntos ahora se ejecutan como security definer.
+
+## Panel del socio
+
+- Migración `supabase/migrations/0007_panel_socio.sql`.
+- En `/perfil`, cada socio ve:
+  - su saldo real y los puntos apartados;
+  - los movimientos de puntos (`mis_movimientos`);
+  - sus intercambios, próximos y anteriores (`mis_intercambios`);
+  - un enlace para editar cada casa (`/perfil/casas/[id]/editar` → `editar_casa`). Si se cambia la ubicación, las plazas, el tipo, la zona o los extras, la casa vuelve a revisión.
+- **150 puntos de bienvenida.** Se dan una sola vez, cuando el equipo aprueba la primera casa del socio (trigger `casas_bienvenida`). En ese momento la identidad ya está verificada.

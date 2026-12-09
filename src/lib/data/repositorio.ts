@@ -296,3 +296,52 @@ export async function tengoCuotaVigente(): Promise<boolean> {
   const { data } = await sb.rpc("tengo_cuota_vigente");
   return data === true;
 }
+
+export type Movimiento = {
+  id: number;
+  importe: number;
+  concepto: string;
+  creado_en: string;
+  casa: string | null;
+  llegada: string | null;
+  soy_huesped: boolean | null;
+};
+
+export async function misMovimientos(): Promise<Movimiento[]> {
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const { data } = await sb.rpc("mis_movimientos");
+  return (data ?? []) as Movimiento[];
+}
+
+export type MiIntercambio = {
+  id: string;
+  modo: IntercambioChat["modo"];
+  estado: IntercambioChat["estado"];
+  conversacion_id: string | null;
+  otro: string | null;
+  estancias: { huesped_id: string; casa: string; municipio: string; llegada: string; salida: string; puntos_huesped: number; puntos_anfitrion: number }[];
+};
+
+export async function misIntercambios(): Promise<MiIntercambio[]> {
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const { data } = await sb.rpc("mis_intercambios");
+  return (data ?? []) as MiIntercambio[];
+}
+
+/** Datos de una casa propia para editarla. */
+export async function miCasaParaEditar(casaId: string, usuarioId: string) {
+  const sb = await supabaseServidor();
+  if (!sb) return null;
+  const { data } = await sb
+    .from("casas")
+    .select("id,titulo,descripcion,municipio,provincia,region,plazas,tipo,zona,extras,modos,estado")
+    .eq("id", casaId)
+    .eq("propietario_id", usuarioId)
+    .maybeSingle();
+  return data as {
+    id: string; titulo: string; descripcion: string; municipio: string; provincia: string; region: Region;
+    plazas: number; tipo: Tipo; zona: Zona; extras: Extra[]; modos: Modo[]; estado: string;
+  } | null;
+}

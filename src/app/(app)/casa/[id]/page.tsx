@@ -12,6 +12,9 @@ import { EXTRAS, TIPOS } from "@/lib/points/config";
 import { Calculadora } from "@/components/Calculadora";
 import { IconoVolver } from "@/components/Iconos";
 import { Paisaje } from "@/components/Paisaje";
+import { escribirAnfitrion } from "../../mensajes/acciones";
+
+const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function generateStaticParams() {
   return CASAS.map((c) => ({ id: c.id }));
@@ -79,10 +82,21 @@ async function Ficha({ params }: { params: PageProps<"/casa/[id]">["params"] }) 
           </Suspense>
         </section>
         <Calculadora casa={casa} anfitrion={casa.anfitrion.nombre} />
-        <Link href={`/mensajes?con=${casa.anfitrion.id}`} className="bg-pino text-white font-semibold rounded-xl min-h-12 grid place-items-center">
-          Escribir a {casa.anfitrion.nombre}
-        </Link>
-        <p className="text-xs text-gris text-center">Desde el chat puedes proponer un intercambio recíproco, con puntos o directo.</p>
+        {ES_UUID.test(casa.id) ? (
+          <form action={escribirAnfitrion}>
+            <input type="hidden" name="casa" value={casa.id} />
+            <button type="submit" className="w-full bg-pino text-white font-semibold rounded-xl min-h-12">
+              Escribir a {casa.anfitrion.nombre}
+            </button>
+          </form>
+        ) : (
+          <Link href={`/mensajes/ejemplo?con=${casa.anfitrion.id}`} className="bg-pino text-white font-semibold rounded-xl min-h-12 grid place-items-center">
+            Escribir a {casa.anfitrion.nombre}
+          </Link>
+        )}
+        <p className="text-xs text-gris text-center">
+          Desde el chat puedes proponer un intercambio. Teléfonos, correos y dirección exacta se comparten al confirmarlo.
+        </p>
         <section aria-labelledby="resenas-t" className="bg-white border border-linea rounded-3xl shadow-sm p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 id="resenas-t" className="font-semibold text-lg">Reseñas de huéspedes</h2>

@@ -5,7 +5,8 @@ import { num } from "@/lib/format";
 import { Suspense } from "react";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 import { usuarioActual } from "@/lib/supabase/server";
-import { miPerfil, misCasas, resenasPendientes, resenasRecibidas } from "@/lib/data/repositorio";
+import { miPerfil, misCasas, misIntercambios, misMovimientos, miSaldo, resenasPendientes, resenasRecibidas } from "@/lib/data/repositorio";
+import { MisIntercambios, Movimientos } from "./Panel";
 import { aIso, sumarDias } from "@/lib/calendario";
 import { ListaResenas } from "@/components/Resenas";
 import { FormularioRespuesta } from "../resenas/Formularios";
@@ -34,12 +35,22 @@ async function CuentaReal() {
     );
   }
   const hoy = aIso(new Date());
-  const [casas, perfil, pendientes, recibidas] = await Promise.all([
+  const [casas, perfil, pendientes, recibidas, saldo, movimientos, intercambios] = await Promise.all([
     misCasas(usuario.id),
     miPerfil(usuario.id),
     resenasPendientes(usuario.id, hoy, sumarDias(hoy, -14)),
     resenasRecibidas(usuario.id),
+    miSaldo(),
+    misMovimientos(),
+    misIntercambios(),
   ]);
+  // Puntos apartados en estancias propias como huésped que aún no se han pagado ni devuelto.
+  const apartados = intercambios
+    .filter((i) => i.estado === "confirmado" || i.estado === "en_curso")
+    .flatMap((i) => i.estancias)
+    .filter((e) => e.huesped_id === usuario.id)
+    .reduce((s, e) => s + e.puntos_huesped, 0);
+  const tieneBienvenida = movimientos.some((m) => m.concepto === "bienvenida");
   const identidad = perfil?.identidad_estado ?? "pendiente";
   return (
     <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
@@ -54,8 +65,11 @@ async function CuentaReal() {
       </div>
       <section className="bg-pino-oscuro text-white rounded-2xl p-4 flex flex-col gap-1">
         <h2 className="text-[13px] text-[#ddebe3] font-normal">Saldo de puntos</h2>
-        <p className="font-display font-bold text-[34px]">0 pts</p>
-        <p className="text-xs text-[#ddebe3]">Recibirás 150 puntos de bienvenida al verificar tu identidad y tu vivienda.</p>
+        <p className="font-display font-bold text-[34px]">{num(saldo)} pts</p>
+        {apartados > 0 && <p className="text-xs text-[#ddebe3]">Además tienes {num(apartados)} pts apartados para tus próximas estancias.</p>}
+        {!tieneBienvenida && (
+          <p className="text-xs text-[#ddebe3]">Recibirás 150 puntos de bienvenida cuando verifiquemos tu identidad y aprobemos tu primera casa.</p>
+        )}
       </section>
       <section className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-2.5">
         <div className="flex justify-between items-center">
@@ -71,6 +85,9 @@ async function CuentaReal() {
                 <span>{c.titulo}<span className="block text-xs text-gris">{c.municipio}, {c.provincia}</span></span>
                 <span className="flex flex-col items-end gap-1">
                   <span className="text-xs font-semibold text-ocre whitespace-nowrap">{ESTADOS[c.estado] ?? c.estado}</span>
+                  <Link href={`/perfil/casas/${c.id}/editar`} className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">
+                    Editar
+                  </Link>
                   <Link href={`/perfil/casas/${c.id}/calendario`} className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">
                     Calendario
                   </Link>
@@ -86,6 +103,8 @@ async function CuentaReal() {
           </ul>
         )}
       </section>
+      <MisIntercambios intercambios={intercambios} yo={usuario.id} />
+      <Movimientos movimientos={movimientos} />
       {pendientes.length > 0 && (
         <section className="bg-ocre-claro border border-[#f0d9c2] rounded-3xl p-4 flex flex-col gap-2">
           <h2 className="font-semibold">Reseñas pendientes</h2>

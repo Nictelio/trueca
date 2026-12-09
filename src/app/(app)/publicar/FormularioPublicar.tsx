@@ -7,24 +7,43 @@ import { EXTRAS, TIPOS, ZONAS, type Extra, type Tipo, type Zona } from "@/lib/po
 import { valorNoche } from "@/lib/points/formula";
 import { MODOS, REGIONES, type Modo, type Region } from "@/lib/data/casas";
 import { pts } from "@/lib/format";
+import { editarCasa } from "./acciones";
+
+export interface CasaEditable {
+  id: string;
+  titulo: string;
+  descripcion: string;
+  municipio: string;
+  provincia: string;
+  region: Region;
+  plazas: number;
+  tipo: Tipo;
+  zona: Zona;
+  extras: Extra[];
+  modos: Modo[];
+  estado: string;
+}
 
 const campo = "border border-[#cbd0c8] rounded-xl px-3.5 min-h-12 text-[15px] font-normal bg-white";
 
-export function FormularioPublicar() {
-  const [titulo, setTitulo] = useState("");
-  const [municipio, setMunicipio] = useState("");
-  const [provincia, setProvincia] = useState("");
-  const [region, setRegion] = useState<Region>("interior");
-  const [descripcion, setDescripcion] = useState("");
+/** Alta de una casa nueva o, con `inicial`, edición de una ya enviada. */
+export function FormularioPublicar({ inicial }: { inicial?: CasaEditable } = {}) {
+  const editando = Boolean(inicial);
+  const [titulo, setTitulo] = useState(inicial?.titulo ?? "");
+  const [municipio, setMunicipio] = useState(inicial?.municipio ?? "");
+  const [provincia, setProvincia] = useState(inicial?.provincia ?? "");
+  const [region, setRegion] = useState<Region>(inicial?.region ?? "interior");
+  const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? "");
+  const [estadoTras, setEstadoTras] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [deEjemplo, setDeEjemplo] = useState(false);
   const router = useRouter();
-  const [plazas, setPlazas] = useState(4);
-  const [tipo, setTipo] = useState<Tipo>("pueblo");
-  const [zona, setZona] = useState<Zona>("media");
-  const [extras, setExtras] = useState<Extra[]>(["jardin"]);
-  const [modos, setModos] = useState<Modo[]>(["reciproco", "puntos", "cadena"]);
+  const [plazas, setPlazas] = useState(inicial?.plazas ?? 4);
+  const [tipo, setTipo] = useState<Tipo>(inicial?.tipo ?? "pueblo");
+  const [zona, setZona] = useState<Zona>(inicial?.zona ?? "media");
+  const [extras, setExtras] = useState<Extra[]>(inicial?.extras ?? ["jardin"]);
+  const [modos, setModos] = useState<Modo[]>(inicial?.modos ?? ["reciproco", "puntos", "cadena"]);
   const [enviado, setEnviado] = useState(false);
 
   const casa = { plazas, tipo, extras, zona, pocaOferta: false, valoracionMedia: null };
@@ -32,6 +51,22 @@ export function FormularioPublicar() {
   const baja = valorNoche(casa, "baja");
 
   const alternar = <T,>(lista: T[], v: T) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
+
+  if (enviado && editando) {
+    return (
+      <div className="px-5 pt-10 pb-8 flex flex-col gap-3.5">
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Cambios guardados</h1>
+        <p className="text-sm leading-relaxed text-suave">
+          {estadoTras === "en_revision"
+            ? "Como has cambiado datos que afectan al valor en puntos o a la ubicación, la casa vuelve a revisión. Te avisaremos cuando esté publicada de nuevo."
+            : "Los cambios ya se ven en tu anuncio."}
+        </p>
+        <button type="button" onClick={() => router.push("/perfil")} className="self-start border border-pino text-pino font-semibold rounded-xl px-4 min-h-11">
+          Volver a mi perfil
+        </button>
+      </div>
+    );
+  }
 
   if (enviado) {
     return (
@@ -55,6 +90,18 @@ export function FormularioPublicar() {
       onSubmit={async (e) => {
         e.preventDefault();
         setError("");
+        if (inicial) {
+          if (modos.length === 0) return setError("Elige al menos un modo de intercambio.");
+          setGuardando(true);
+          const r = await editarCasa(inicial.id, {
+            titulo, descripcion, municipio, provincia, region, plazas, tipo, zona, extras, modos,
+          });
+          setGuardando(false);
+          if (!r.ok) return setError(r.mensaje);
+          setEstadoTras(r.estado ?? "");
+          setEnviado(true);
+          return;
+        }
         const sb = supabaseNavegador();
         if (!sb) {
           setDeEjemplo(true);
@@ -87,8 +134,12 @@ export function FormularioPublicar() {
       }}
     >
       <header>
-        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-1">Publica tu casa</h1>
-        <p className="text-sm text-suave leading-relaxed">Gratis. Antes de aparecer en la búsqueda verificamos que eres el propietario.</p>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-1">{editando ? "Editar tu casa" : "Publica tu casa"}</h1>
+        <p className="text-sm text-suave leading-relaxed">
+          {editando
+            ? "Si cambias la ubicación, las plazas, el tipo, la zona o los extras, la casa vuelve a revisión porque cambia su valor en puntos."
+            : "Gratis. Antes de aparecer en la búsqueda verificamos que eres el propietario."}
+        </p>
       </header>
       <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
         Título del anuncio
@@ -151,7 +202,7 @@ export function FormularioPublicar() {
           </label>
         ))}
       </fieldset>
-      <fieldset className="flex flex-col gap-2">
+      {!editando && <fieldset className="flex flex-col gap-2">
         <legend className="text-[13px] font-semibold mb-2">Verificación de la vivienda</legend>
         <label className="flex flex-col gap-1 text-sm bg-white border border-dashed border-[#b9c0b6] rounded-xl p-3">
           Recibo del IBI, de un suministro o nota simple a tu nombre
@@ -161,7 +212,7 @@ export function FormularioPublicar() {
           Fotos de la vivienda (mínimo 6). Les quitamos la ubicación GPS al subirlas.
           <input type="file" accept="image/*" multiple className="text-xs" />
         </label>
-      </fieldset>
+      </fieldset>}
       <section aria-live="polite" className="bg-pino-claro rounded-2xl p-4 flex flex-col gap-1 text-pino-oscuro">
         <p className="text-[13px]">Valor estimado de tu casa</p>
         <p className="font-display font-bold text-[26px]">{pts(media)}/noche</p>
@@ -171,7 +222,7 @@ export function FormularioPublicar() {
       </section>
       {error && <p role="alert" className="text-sm text-ocre">{error}</p>}
       <button type="submit" disabled={guardando} className="bg-pino text-white font-semibold rounded-xl min-h-12 disabled:opacity-60">
-        {guardando ? "Guardando…" : "Enviar a verificación"}
+        {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Enviar a verificación"}
       </button>
     </form>
   );

@@ -10,8 +10,8 @@ export default function Entrar() {
       <header>
         <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-1.5">Entra o crea tu cuenta</h1>
         <p className="text-sm leading-relaxed text-suave">
-          Te enviamos un enlace a tu correo para entrar. No hace falta contraseña. Si es la primera vez, la cuenta se
-          crea sola.
+          Entra con tu correo y tu contraseña. Si es la primera vez, crea tu cuenta: te enviaremos un correo para
+          confirmarla.
         </p>
       </header>
       {supabaseConfigurado ? (

@@ -125,3 +125,11 @@ Solo guardamos el resultado (verificada o no) y el id de la sesión; el document
 - Al publicar se suben el documento (obligatorio) y hasta 20 fotos. En `/perfil/casas/[id]/fotos` se añaden, borran y eligen portada.
 - En `/revision` se ven las fotos y el documento (enlace firmado de 10 minutos). Al aprobar o rechazar, el documento se borra de Storage y la verificación queda cerrada sin ruta (`cerrar_verificacion_vivienda`).
 - La ficha y la búsqueda muestran las fotos; si una casa no tiene, se ve la ilustración.
+
+## Registro con contraseña (migración 0009)
+
+- `/entrar` tiene dos pestañas: **Entrar** (correo y contraseña) y **Crear cuenta** (nombre, correo y contraseña de al menos 8 caracteres). Al crear la cuenta, Supabase envía un correo de confirmación; el enlace pasa por `/auth/confirmar` y deja al socio dentro.
+- **He olvidado mi contraseña** envía un enlace que lleva a `/cuenta/contrasena` para poner una nueva. Desde el perfil se puede cambiar en cualquier momento.
+- Sigue disponible, como alternativa, entrar con un enlace al correo. Quien se registró antes con enlace no tiene contraseña: la crea con «He olvidado mi contraseña».
+- La migración 0009 hace que el nombre escrito al registrarse pase al perfil.
+- En Supabase → Authentication → Sign In / Providers → Email, «Confirm email» debe estar activado (viene así por defecto).

@@ -58,6 +58,7 @@ async function CuentaReal() {
         <div>
           <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Tu cuenta</h1>
           <p className="text-[13px] text-gris break-all">{usuario.email}</p>
+          <Link href="/cuenta/contrasena" className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">Cambiar contraseña</Link>
         </div>
         <form action="/auth/salir" method="post">
           <button type="submit" className="border border-[#cbd0c8] bg-white rounded-xl px-3 min-h-10 text-sm font-semibold">Salir</button>

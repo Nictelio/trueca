@@ -8,6 +8,8 @@ import { valorNoche } from "@/lib/points/formula";
 import { MODOS, REGIONES, type Modo, type Region } from "@/lib/data/casas";
 import { pts } from "@/lib/format";
 import { editarCasa } from "./acciones";
+import { subirDocumento, subirFotos } from "@/lib/subidas";
+import { MAX_FOTOS } from "@/lib/fotos";
 
 export interface CasaEditable {
   id: string;
@@ -45,6 +47,9 @@ export function FormularioPublicar({ inicial }: { inicial?: CasaEditable } = {})
   const [extras, setExtras] = useState<Extra[]>(inicial?.extras ?? ["jardin"]);
   const [modos, setModos] = useState<Modo[]>(inicial?.modos ?? ["reciproco", "puntos", "cadena"]);
   const [enviado, setEnviado] = useState(false);
+  const [documento, setDocumento] = useState<File | null>(null);
+  const [fotos, setFotos] = useState<File[]>([]);
+  const [aviso, setAviso] = useState("");
 
   const casa = { plazas, tipo, extras, zona, pocaOferta: false, valoracionMedia: null };
   const media = valorNoche(casa, "media").huespedNoche;
@@ -76,6 +81,7 @@ export function FormularioPublicar({ inicial }: { inicial?: CasaEditable } = {})
           «{titulo.trim() || "Tu casa"}» aparecerá en la búsqueda cuando comprobemos tu identidad y la titularidad de la
           vivienda. Mientras tanto ya puedes escribir a otros propietarios.
         </p>
+        {aviso && <p role="alert" className="text-sm text-ocre">{aviso}</p>}
         {deEjemplo && <p className="text-xs text-gris">Versión de pruebas: todavía no se guarda nada.</p>}
         <button type="button" onClick={() => setEnviado(false)} className="self-start border border-pino text-pino font-semibold rounded-xl px-4 min-h-11">
           Publicar otra casa
@@ -113,8 +119,9 @@ export function FormularioPublicar({ inicial }: { inicial?: CasaEditable } = {})
           router.push("/entrar?siguiente=/publicar");
           return;
         }
+        if (!documento) return setError("Sube el recibo del IBI, de un suministro o la nota simple.");
         setGuardando(true);
-        const { error } = await sb.from("casas").insert({
+        const { data: nueva, error } = await sb.from("casas").insert({
           propietario_id: sesion.user.id,
           titulo: titulo.trim(),
           descripcion: descripcion.trim(),
@@ -127,10 +134,25 @@ export function FormularioPublicar({ inicial }: { inicial?: CasaEditable } = {})
           extras,
           modos,
           estado: "en_revision",
-        });
+        }).select("id").single();
+        if (error || !nueva) {
+          setGuardando(false);
+          return setError("No hemos podido guardar la casa. Inténtalo de nuevo en unos minutos.");
+        }
+        const fallos: string[] = [];
+        try {
+          await subirDocumento(sb, nueva.id, documento);
+        } catch (e) {
+          fallos.push(e instanceof Error ? e.message : "No se pudo subir el documento");
+        }
+        try {
+          await subirFotos(sb, nueva.id, fotos.slice(0, MAX_FOTOS));
+        } catch (e) {
+          fallos.push(e instanceof Error ? e.message : "No se pudieron subir las fotos");
+        }
         setGuardando(false);
-        if (error) setError("No hemos podido guardar la casa. Inténtalo de nuevo en unos minutos.");
-        else setEnviado(true);
+        setAviso(fallos.length ? `${fallos.join(". ")}. Puedes volver a intentarlo desde tu perfil.` : "");
+        setEnviado(true);
       }}
     >
       <header>
@@ -206,11 +228,13 @@ export function FormularioPublicar({ inicial }: { inicial?: CasaEditable } = {})
         <legend className="text-[13px] font-semibold mb-2">Verificación de la vivienda</legend>
         <label className="flex flex-col gap-1 text-sm bg-white border border-dashed border-[#b9c0b6] rounded-xl p-3">
           Recibo del IBI, de un suministro o nota simple a tu nombre
-          <input type="file" accept="application/pdf,image/*" className="text-xs" />
+          <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setDocumento(e.target.files?.[0] ?? null)} className="text-xs" />
+          <span className="text-xs text-gris">Solo lo ve el equipo de revisión y lo borramos en cuanto decidimos.</span>
         </label>
         <label className="flex flex-col gap-1 text-sm bg-white border border-dashed border-[#b9c0b6] rounded-xl p-3">
-          Fotos de la vivienda (mínimo 6). Les quitamos la ubicación GPS al subirlas.
-          <input type="file" accept="image/*" multiple className="text-xs" />
+          Fotos de la vivienda (recomendamos al menos 6, máximo {MAX_FOTOS}). Les quitamos la ubicación GPS al subirlas.
+          <input type="file" accept="image/*" multiple onChange={(e) => setFotos(Array.from(e.target.files ?? []))} className="text-xs" />
+          {fotos.length > 0 && <span className="text-xs text-gris">{fotos.length} foto{fotos.length === 1 ? "" : "s"} elegida{fotos.length === 1 ? "" : "s"}</span>}
         </label>
       </fieldset>}
       <section aria-live="polite" className="bg-pino-claro rounded-2xl p-4 flex flex-col gap-1 text-pino-oscuro">
@@ -222,7 +246,7 @@ export function FormularioPublicar({ inicial }: { inicial?: CasaEditable } = {})
       </section>
       {error && <p role="alert" className="text-sm text-ocre">{error}</p>}
       <button type="submit" disabled={guardando} className="bg-pino text-white font-semibold rounded-xl min-h-12 disabled:opacity-60">
-        {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Enviar a verificación"}
+        {guardando ? (editando ? "Guardando…" : "Subiendo casa y fotos…") : editando ? "Guardar cambios" : "Enviar a verificación"}
       </button>
     </form>
   );

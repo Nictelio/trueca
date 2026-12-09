@@ -40,11 +40,22 @@ async function Ficha({ params }: { params: PageProps<"/casa/[id]">["params"] }) 
   return (
     <article className="flex flex-col">
       <div className="relative h-60 md:h-80 md:mx-5 md:rounded-[28px] overflow-hidden md:shadow-xl">
-        <Paisaje region={casa.region} className="absolute inset-0 size-full" />
+        {casa.fotos && casa.fotos.length > 0 ? (
+          <div className="absolute inset-0 flex overflow-x-auto snap-x snap-mandatory" aria-label="Fotos de la casa">
+            {casa.fotos.map((url, i) => (
+              // eslint-disable-next-line @next/next/no-img-element -- fotos ya reducidas al subir
+              <img key={url} src={url} alt={`Foto ${i + 1} de ${casa.fotos!.length}`} loading={i === 0 ? "eager" : "lazy"} className="size-full shrink-0 snap-center object-cover" />
+            ))}
+          </div>
+        ) : (
+          <Paisaje region={casa.region} className="absolute inset-0 size-full" />
+        )}
         <Link href="/buscar" aria-label="Volver a la búsqueda" className="absolute top-3 left-3 size-11 rounded-full bg-white grid place-items-center text-tinta">
           <IconoVolver />
         </Link>
-        <span className="absolute bottom-3 right-3 text-[11px] bg-white/90 rounded-full px-2.5 py-1 text-tinta">Ilustración: fotos próximamente</span>
+        <span className="absolute bottom-3 right-3 text-[11px] bg-white/90 rounded-full px-2.5 py-1 text-tinta">
+          {casa.fotos && casa.fotos.length > 1 ? `${casa.fotos.length} fotos · desliza` : casa.fotos?.length ? "1 foto" : "Ilustración: fotos próximamente"}
+        </span>
       </div>
       <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
         <header className="flex flex-col gap-1.5">

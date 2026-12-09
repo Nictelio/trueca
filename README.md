@@ -116,3 +116,12 @@ Solo guardamos el resultado (verificada o no) y el id de la sesión; el document
   - sus intercambios, próximos y anteriores (`mis_intercambios`);
   - un enlace para editar cada casa (`/perfil/casas/[id]/editar` → `editar_casa`). Si se cambia la ubicación, las plazas, el tipo, la zona o los extras, la casa vuelve a revisión.
 - **150 puntos de bienvenida.** Se dan una sola vez, cuando el equipo aprueba la primera casa del socio (trigger `casas_bienvenida`). En ese momento la identidad ya está verificada.
+
+## Fotos y documento de la vivienda (migración 0008)
+
+- Ejecutar `supabase/migrations/0008_fotos_y_documentos.sql` en el editor SQL de Supabase. Crea dos espacios de Storage:
+  - `fotos-casas` (público, JPEG/WebP, 5 MB): las fotos se vuelven a codificar en el navegador antes de subir (`src/lib/imagenes.ts`), lo que elimina EXIF y GPS y las reduce a 1600 px.
+  - `documentos-vivienda` (privado, 10 MB): recibo del IBI, suministro o nota simple. Solo lo ven el dueño y el equipo de revisión.
+- Al publicar se suben el documento (obligatorio) y hasta 20 fotos. En `/perfil/casas/[id]/fotos` se añaden, borran y eligen portada.
+- En `/revision` se ven las fotos y el documento (enlace firmado de 10 minutos). Al aprobar o rechazar, el documento se borra de Storage y la verificación queda cerrada sin ruta (`cerrar_verificacion_vivienda`).
+- La ficha y la búsqueda muestran las fotos; si una casa no tiene, se ve la ilustración.

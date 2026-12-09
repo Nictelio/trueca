@@ -3,6 +3,7 @@ import { CASAS, getCasa as getCasaEjemplo, type Casa, type Modo, type Region } f
 import { supabaseServidor } from "@/lib/supabase/server";
 import type { Extra, Tipo, Zona } from "@/lib/points/config";
 import { periodosEjemplo, type Periodo } from "@/lib/calendario";
+import { urlFoto } from "@/lib/fotos";
 
 const TONOS = ["#dce7df", "#e4e9ef", "#dde6d6", "#eae5d8", "#e6e2ec", "#d9e4e2"];
 
@@ -60,7 +61,26 @@ export async function listarCasas(): Promise<{ casas: Casa[]; deEjemplo: boolean
     .order("baja_busqueda_hasta", { ascending: true, nullsFirst: true })
     .limit(200);
   if (error || !data?.length) return { casas: CASAS, deEjemplo: true };
-  return { casas: await conMedias((data as FilaCasa[]).map(filaACasa)), deEjemplo: false };
+  return { casas: await conFotos(await conMedias((data as FilaCasa[]).map(filaACasa)), true), deEjemplo: false };
+}
+
+/** Añade las fotos (todas o solo la portada). */
+async function conFotos(casas: Casa[], soloPortada: boolean): Promise<Casa[]> {
+  const sb = await supabaseServidor();
+  if (!sb || casas.length === 0) return casas;
+  const { data } = await sb
+    .from("fotos_casa")
+    .select("casa_id,ruta,orden")
+    .in("casa_id", casas.map((c) => c.id))
+    .order("orden")
+    .order("creada_en");
+  const porCasa = new Map<string, string[]>();
+  for (const f of (data ?? []) as { casa_id: string; ruta: string }[]) {
+    const lista = porCasa.get(f.casa_id) ?? [];
+    if (!soloPortada || lista.length === 0) lista.push(urlFoto(f.ruta));
+    porCasa.set(f.casa_id, lista);
+  }
+  return casas.map((c) => ({ ...c, fotos: porCasa.get(c.id) ?? [] }));
 }
 
 /** Añade la nota media que dejan los huéspedes (vista medias_casa). */
@@ -79,7 +99,7 @@ export async function obtenerCasa(id: string): Promise<Casa | undefined> {
   if (!sb || !/^[0-9a-f-]{36}$/i.test(id)) return undefined;
   const { data } = await sb.from("casas").select(COLUMNAS_CASA).eq("id", id).maybeSingle();
   if (!data) return undefined;
-  const [casa] = await conMedias([filaACasa(data as FilaCasa)]);
+  const [casa] = await conFotos(await conMedias([filaACasa(data as FilaCasa)]), false);
   return casa;
 }
 

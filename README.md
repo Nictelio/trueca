@@ -71,3 +71,12 @@ Ejecuta `supabase/migrations/0003_resenas_y_calendario.sql` en el *SQL Editor*.
 
 Sin estas claves, el botón "Verificar mi identidad" explica que de momento se verifica por videollamada.
 Solo guardamos el resultado (verificada o no) y el id de la sesión; el documento y el selfie se quedan en Didit.
+
+## Mensajes y control de saldo
+
+- Migración `supabase/migrations/0004_mensajes_reales.sql`.
+- Las conversaciones se abren desde la ficha de una casa (`iniciar_conversacion`).
+- Hasta que el intercambio está confirmado, la base de datos oculta teléfonos, correos y enlaces en cada mensaje (`ocultar_contacto`). `src/lib/contacto.ts` repite el filtro solo para avisar antes de enviar.
+- La dirección exacta vive en `direcciones_casa`: la ve el dueño y, tras confirmar, el huésped.
+- Ningún socio puede quedar en negativo (trigger `saldo_no_negativo`). `retener_puntos` aparta los puntos del huésped al confirmar y `liberar_retenciones` los pasa al anfitrión 48 h después de la llegada. Las dos solo se llaman desde el servidor.
+- Las casas de ejemplo usan el chat de demostración en `/mensajes/ejemplo`.

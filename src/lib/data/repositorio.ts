@@ -191,3 +191,66 @@ export async function miPerfil(usuarioId: string) {
     .maybeSingle();
   return data;
 }
+
+/** Primera casa publicada de un socio (para el acuerdo directo). */
+export async function casaPublicadaDe(perfilId: string): Promise<Casa | null> {
+  const sb = await supabaseServidor();
+  if (!sb) return null;
+  const { data } = await sb
+    .from("casas")
+    .select(COLUMNAS_CASA)
+    .eq("propietario_id", perfilId)
+    .eq("estado", "publicada")
+    .order("creada_en", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return data ? filaACasa(data as FilaCasa) : null;
+}
+
+export type ConversacionResumen = {
+  id: string;
+  casa_id: string | null;
+  casa_titulo: string | null;
+  casa_municipio: string | null;
+  otro_id: string | null;
+  otro_nombre: string;
+  ultimo_texto: string | null;
+  ultimo_en: string;
+  confirmada: boolean;
+};
+
+export async function misConversaciones(): Promise<ConversacionResumen[]> {
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const { data } = await sb.rpc("mis_conversaciones");
+  return (data ?? []) as ConversacionResumen[];
+}
+
+export type Mensaje = { id: number; autor_id: string | null; texto: string; creado_en: string; filtrado: boolean };
+
+export async function mensajesDe(conversacionId: string): Promise<Mensaje[]> {
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const { data } = await sb
+    .from("mensajes")
+    .select("id,autor_id,texto,creado_en,filtrado")
+    .eq("conversacion_id", conversacionId)
+    .order("id")
+    .limit(500);
+  return (data ?? []) as Mensaje[];
+}
+
+export async function miSaldo(): Promise<number> {
+  const sb = await supabaseServidor();
+  if (!sb) return 0;
+  const { data } = await sb.rpc("mi_saldo");
+  return typeof data === "number" ? data : 0;
+}
+
+/** Dirección exacta: la base de datos solo la devuelve al dueño o al huésped con intercambio confirmado. */
+export async function direccionCasa(casaId: string) {
+  const sb = await supabaseServidor();
+  if (!sb) return null;
+  const { data } = await sb.from("direcciones_casa").select("direccion,indicaciones").eq("casa_id", casaId).maybeSingle();
+  return data as { direccion: string; indicaciones: string } | null;
+}

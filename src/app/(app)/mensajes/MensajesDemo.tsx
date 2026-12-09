@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { ocultarContacto } from "@/lib/contacto";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CASAS, MI_CASA } from "@/lib/data/casas";
-import { acuerdoDirecto } from "@/lib/points/formula";
-import { TEMPORADAS, type Temporada } from "@/lib/points/config";
-import { pts } from "@/lib/format";
+import { PanelAcuerdo } from "@/components/PanelAcuerdo";
 import { IconoVolver } from "@/components/Iconos";
 
 interface Msg { mio: boolean; sistema?: boolean; texto: string }
@@ -25,67 +24,8 @@ const INICIALES: Conversacion[] = [
   },
 ];
 
-function PanelAcuerdo({ con, onEnviar, onCerrar }: { con: Conversacion; onEnviar: (t: string) => void; onCerrar: () => void }) {
-  const suCasa = CASAS.find((c) => c.anfitrion.id === con.id);
-  const [miTemporada, setMiTemporada] = useState<Temporada>("media");
-  const [suTemporada, setSuTemporada] = useState<Temporada>("media");
-  const [misNoches, setMisNoches] = useState(7);
-  const [susNoches, setSusNoches] = useState(7);
-  const [compensar, setCompensar] = useState(false);
-  if (!suCasa) return null;
-
-  // Yo me alojo en su casa; esa persona se aloja en la mía.
-  const r = acuerdoDirecto(
-    { socioId: "yo", casaDestino: suCasa, temporada: miTemporada, noches: misNoches },
-    { socioId: con.id, casaDestino: MI_CASA, temporada: suTemporada, noches: susNoches },
-    compensar,
-  );
-  const resultado = !compensar
-    ? "Sin compensación: nadie paga ni recibe puntos."
-    : r.puntos === 0
-      ? "Las dos estancias valen lo mismo: no hay diferencia."
-      : r.pagador === "yo"
-        ? `Tú pagarías ${pts(r.puntos)} a ${con.nombre}.`
-        : `${con.nombre} te pagaría ${pts(r.puntos)}.`;
-
-  const sel = "border border-[#cbd0c8] rounded-lg px-2 min-h-10 bg-white text-sm";
-  return (
-    <section aria-labelledby="acuerdo-t" className="mx-3 mb-2.5 bg-white border border-[#cbd0c8] rounded-2xl p-3.5 flex flex-col gap-2.5">
-      <h2 id="acuerdo-t" className="font-semibold">Intercambio directo</h2>
-      <div className="grid grid-cols-[1fr_auto_auto] gap-2 items-center text-[13px]">
-        <span>Tú en {suCasa.municipio}</span>
-        <select aria-label="Tu temporada" value={miTemporada} onChange={(e) => setMiTemporada(e.target.value as Temporada)} className={sel}>
-          {(Object.keys(TEMPORADAS) as Temporada[]).map((t) => <option key={t} value={t}>{TEMPORADAS[t].nombre}</option>)}
-        </select>
-        <input aria-label="Tus noches" type="number" min={1} max={60} value={misNoches} onChange={(e) => setMisNoches(Math.max(1, Number(e.target.value) || 1))} className={`${sel} w-16`} />
-        <span>{con.nombre} en {MI_CASA.municipio}</span>
-        <select aria-label={`Temporada de ${con.nombre}`} value={suTemporada} onChange={(e) => setSuTemporada(e.target.value as Temporada)} className={sel}>
-          {(Object.keys(TEMPORADAS) as Temporada[]).map((t) => <option key={t} value={t}>{TEMPORADAS[t].nombre}</option>)}
-        </select>
-        <input aria-label={`Noches de ${con.nombre}`} type="number" min={1} max={60} value={susNoches} onChange={(e) => setSusNoches(Math.max(1, Number(e.target.value) || 1))} className={`${sel} w-16`} />
-      </div>
-      <p className="text-xs text-gris">Valor de tu estancia: {pts(r.valorA)} · de la suya: {pts(r.valorB)}</p>
-      <label className="flex items-center gap-2.5 text-[13px] min-h-11 border border-[#cbd0c8] rounded-xl px-3">
-        <input type="checkbox" checked={compensar} onChange={(e) => setCompensar(e.target.checked)} className="size-5 accent-pino" />
-        Compensar la diferencia en puntos (los dos tenéis que marcarlo)
-      </label>
-      <p className="text-[13px] text-pino-oscuro bg-pino-claro rounded-lg px-2.5 py-2" aria-live="polite">{resultado}</p>
-      <p className="text-[11px] leading-snug text-gris">La diferencia sale de la fórmula y no se puede cambiar. En los acuerdos directos no hay bonus.</p>
-      <div className="flex gap-2">
-        <button type="button" onClick={onCerrar} className="flex-1 border border-[#cbd0c8] bg-white font-semibold rounded-xl min-h-11 text-sm">Cancelar</button>
-        <button
-          type="button"
-          onClick={() => onEnviar(`Propuesta de intercambio directo: tú ${misNoches} noches en ${suCasa.municipio} (temporada ${TEMPORADAS[miTemporada].nombre.toLowerCase()}), ${con.nombre} ${susNoches} noches en ${MI_CASA.municipio} (temporada ${TEMPORADAS[suTemporada].nombre.toLowerCase()}). ${resultado}\nEsperando a que ${con.nombre} acepte.`)}
-          className="flex-1 bg-pino text-white font-semibold rounded-xl min-h-11 text-sm"
-        >
-          Enviar propuesta
-        </button>
-      </div>
-    </section>
-  );
-}
-
-export function Mensajes() {
+/** Conversaciones de ejemplo, para las casas de muestra o cuando no hay base de datos. */
+export function MensajesDemo() {
   const router = useRouter();
   const params = useSearchParams();
   const [conversaciones, setConversaciones] = useState<Conversacion[]>(() => {
@@ -107,11 +47,12 @@ export function Mensajes() {
     return (
       <div className="px-5 pt-5 pb-8 flex flex-col gap-2.5">
         <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-1.5">Mensajes</h1>
+        <p className="text-sm text-suave -mt-1 mb-1">Conversaciones de ejemplo, para que veas cómo funciona.</p>
         {conversaciones.map((c) => (
           <button
             key={c.id}
             type="button"
-            onClick={() => router.push(`/mensajes?con=${c.id}`)}
+            onClick={() => router.push(`/mensajes/ejemplo?con=${c.id}`)}
             className="text-left flex gap-3 items-center bg-white border border-linea rounded-3xl shadow-sm p-3"
           >
             <span className="size-11 shrink-0 rounded-full bg-[#d8e2ec] grid place-items-center font-bold text-[#2a3b4d]" aria-hidden="true">{c.nombre.charAt(0)}</span>
@@ -126,11 +67,11 @@ export function Mensajes() {
     );
   }
 
-  const puedeAcuerdo = CASAS.some((c) => c.anfitrion.id === abierta.id);
+  const suCasa = CASAS.find((c) => c.anfitrion.id === abierta.id);
   return (
     <div className="flex flex-col min-h-[calc(100dvh-140px)]">
       <div className="flex items-center gap-2.5 px-3 py-2 bg-white border-b border-linea">
-        <button type="button" aria-label="Volver a mensajes" onClick={() => { setAcuerdo(false); router.push("/mensajes"); }} className="size-11 grid place-items-center">
+        <button type="button" aria-label="Volver a mensajes" onClick={() => { setAcuerdo(false); router.push("/mensajes/ejemplo"); }} className="size-11 grid place-items-center">
           <IconoVolver />
         </button>
         <div>
@@ -150,8 +91,8 @@ export function Mensajes() {
           </li>
         ))}
       </ol>
-      {puedeAcuerdo && (acuerdo ? (
-        <PanelAcuerdo con={abierta} onCerrar={() => setAcuerdo(false)} onEnviar={(t) => { anadir({ mio: true, sistema: true, texto: t }); setAcuerdo(false); }} />
+      {suCasa && (acuerdo ? (
+        <PanelAcuerdo nombre={abierta.nombre} suCasa={suCasa} miCasa={MI_CASA} saldo={150} onCerrar={() => setAcuerdo(false)} onEnviar={(t) => { anadir({ mio: true, sistema: true, texto: t }); setAcuerdo(false); }} />
       ) : (
         <div className="px-3 pb-2">
           <button type="button" onClick={() => setAcuerdo(true)} className="w-full border border-dashed border-pino text-pino bg-white font-semibold rounded-xl min-h-11 text-sm">
@@ -165,7 +106,7 @@ export function Mensajes() {
           e.preventDefault();
           const t = borrador.trim();
           if (!t) return;
-          anadir({ mio: true, texto: t });
+          anadir({ mio: true, texto: ocultarContacto(t) });
           setBorrador("");
         }}
       >

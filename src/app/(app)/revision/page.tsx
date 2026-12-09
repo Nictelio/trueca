@@ -5,6 +5,7 @@ import { supabaseServidor, usuarioActual } from "@/lib/supabase/server";
 import {
   DecisionCasa,
   ModerarResena,
+  ResolverFuerzaMayor,
   VerificarPorVideollamada,
 } from "./Botones";
 
@@ -134,6 +135,9 @@ export default function Revision() {
       <Suspense fallback={<p className="text-sm text-gris">Cargando…</p>}>
         <Panel />
       </Suspense>
+      <Suspense fallback={null}>
+        <FuerzaMayor />
+      </Suspense>
       <h2 className="font-display text-2xl font-bold mt-4">
         Reseñas recientes
       </h2>
@@ -201,5 +205,35 @@ async function Resenas() {
         </li>
       ))}
     </ul>
+  );
+}
+
+type CasoFuerzaMayor = { intercambio_id: string; motivo: string; quien: string; creada_en: string; retirados: number; dias_antes: number };
+
+async function FuerzaMayor() {
+  const sb = await supabaseServidor();
+  if (!sb) return null;
+  const { data } = await sb.rpc("fuerza_mayor_pendiente");
+  const casos = (data ?? []) as CasoFuerzaMayor[];
+  if (!casos.length) return null;
+  return (
+    <section className="flex flex-col gap-3 mt-4">
+      <h2 className="font-display text-2xl font-bold">Cancelaciones por fuerza mayor</h2>
+      <p className="text-[13px] text-suave">
+        Pide el justificante por correo, compruébalo y bórralo después de decidir. Si apruebas, se devuelven los puntos retirados y se quita la marca del perfil.
+      </p>
+      <ul className="flex flex-col gap-3">
+        {casos.map((c) => (
+          <li key={c.intercambio_id} className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-2 text-sm">
+            <p>
+              <span className="font-semibold">{c.quien}</span> canceló a {c.dias_antes} días de la llegada
+              {c.retirados > 0 && <> · {c.retirados} pts retirados</>}
+            </p>
+            <p className="text-suave whitespace-pre-line">{c.motivo}</p>
+            <ResolverFuerzaMayor intercambio={c.intercambio_id} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

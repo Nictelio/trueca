@@ -88,7 +88,7 @@ async function Conversacion({ params }: { params: PageProps<"/mensajes/[id]">["p
       )}
 
       {visibles.map((i) => (
-        <TarjetaIntercambio key={i.id} intercambio={i} yo={usuario.id} nombres={nombres} conversacion={id} cuotaVigente={cuotaVigente} />
+        <TarjetaIntercambio key={i.id} intercambio={i} yo={usuario.id} nombres={nombres} conversacion={id} cuotaVigente={cuotaVigente} hoy={hoy} />
       ))}
 
       <ol className="flex-1 px-4 py-3.5 flex flex-col gap-2">

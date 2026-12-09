@@ -80,3 +80,16 @@ Solo guardamos el resultado (verificada o no) y el id de la sesión; el document
 - La dirección exacta vive en `direcciones_casa`: la ve el dueño y, tras confirmar, el huésped.
 - Ningún socio puede quedar en negativo (trigger `saldo_no_negativo`). `retener_puntos` aparta los puntos del huésped al confirmar y `liberar_retenciones` los pasa al anfitrión 48 h después de la llegada. Las dos solo se llaman desde el servidor.
 - Las casas de ejemplo usan el chat de demostración en `/mensajes/ejemplo`.
+
+## Propuestas y confirmación
+
+- Migración `supabase/migrations/0005_proponer_y_confirmar.sql`.
+- Desde el chat se propone una **estancia con puntos** (`proponer_estancia`) o un **intercambio directo** (`proponer_directo`). Los puntos los calcula la base de datos con `valor_noche`, que es una copia de `src/lib/points/formula.ts`. Si cambias una, cambia la otra.
+- La otra persona pulsa **Aceptar y confirmar** (`aceptar_propuesta`). En ese momento:
+  - se comprueba que la casa no esté ya reservada en esas fechas;
+  - se apartan los puntos (`retener_puntos`);
+  - el chat deja de ocultar los datos de contacto;
+  - el huésped ve la dirección exacta.
+- Las propuestas caducan a las 72 horas. Solo puede haber una pendiente por conversación.
+- Cada anfitrión escribe la dirección exacta en `/perfil/casas/[id]/direccion`.
+- La cuota todavía no se cobra: la tarjeta solo avisa al huésped de que el viaje la activa.

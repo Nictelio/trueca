@@ -3,14 +3,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { usuarioActual } from "@/lib/supabase/server";
+import { connection } from "next/server";
 import {
   casaPublicadaDe,
   direccionCasa,
+  intercambiosConversacion,
   mensajesDe,
   misConversaciones,
   miSaldo,
   obtenerCasa,
+  tengoCuotaVigente,
 } from "@/lib/data/repositorio";
+import { aIso } from "@/lib/calendario";
+import { TarjetaIntercambio } from "./TarjetaIntercambio";
 import { IconoVolver } from "@/components/Iconos";
 import { Chat } from "./Chat";
 
@@ -28,13 +33,35 @@ async function Conversacion({ params }: { params: PageProps<"/mensajes/[id]">["p
   const conv = (await misConversaciones()).find((c) => c.id === id);
   if (!conv) notFound();
 
-  const [mensajes, saldo, casa] = await Promise.all([mensajesDe(id), miSaldo(), conv.casa_id ? obtenerCasa(conv.casa_id) : undefined]);
+  await connection();
+  const hoy = aIso(new Date());
+  const [mensajes, saldo, casa, intercambios, cuotaVigente] = await Promise.all([
+    mensajesDe(id),
+    miSaldo(),
+    conv.casa_id ? obtenerCasa(conv.casa_id) : undefined,
+    intercambiosConversacion(id),
+    tengoCuotaVigente(),
+  ]);
+  const visibles = intercambios.filter((i) => !["cancelado", "caducado"].includes(i.estado)).slice(0, 3);
+  const hayPendiente = intercambios.some((i) => i.estado === "propuesto");
+  const nombres: Record<string, string> = conv.otro_id ? { [conv.otro_id]: conv.otro_nombre } : {};
   const soyDueno = casa?.anfitrion.id === usuario.id;
   // La casa de la conversación es de quien hospeda; la del otro lado es su primera casa publicada.
   const [suCasa, miCasa] = soyDueno
     ? [conv.otro_id ? await casaPublicadaDe(conv.otro_id) : null, casa ?? null]
     : [casa ?? null, await casaPublicadaDe(usuario.id)];
-  const direccion = conv.confirmada && casa && !soyDueno ? await direccionCasa(casa.id) : null;
+  // Direcciones de las casas donde me alojo en un intercambio confirmado (en un directo, la de la otra persona).
+  const casasDondeVoy = [
+    ...new Map(
+      intercambios
+        .filter((i) => ["confirmado", "en_curso"].includes(i.estado))
+        .flatMap((i) => i.estancias.filter((e) => e.huesped_id === usuario.id))
+        .map((e) => [e.casa_id, e.casa] as const),
+    ),
+  ];
+  const direcciones = (
+    await Promise.all(casasDondeVoy.map(async ([casaId, titulo]) => ({ titulo, d: await direccionCasa(casaId) })))
+  ).filter((x) => x.d);
 
   return (
     <div className="flex flex-col min-h-[calc(100dvh-140px)]">
@@ -47,18 +74,22 @@ async function Conversacion({ params }: { params: PageProps<"/mensajes/[id]">["p
       </div>
 
       {conv.confirmada ? (
-        direccion && (
-          <div className="mx-3 mt-3 bg-pino-claro text-pino-oscuro rounded-2xl p-3 text-sm">
-            <p className="font-semibold">Dirección exacta</p>
-            <p>{direccion.direccion}</p>
-            {direccion.indicaciones && <p className="text-xs mt-1 whitespace-pre-line">{direccion.indicaciones}</p>}
+        direcciones.map(({ titulo, d }) => (
+          <div key={titulo} className="mx-3 mt-3 bg-pino-claro text-pino-oscuro rounded-2xl p-3 text-sm">
+            <p className="font-semibold">Dirección exacta · {titulo}</p>
+            <p>{d!.direccion}</p>
+            {d!.indicaciones && <p className="text-xs mt-1 whitespace-pre-line">{d!.indicaciones}</p>}
           </div>
-        )
+        ))
       ) : (
         <p className="mx-3 mt-3 text-xs text-gris bg-white border border-linea rounded-xl px-3 py-2">
           Teléfonos, correos y enlaces se ocultan hasta confirmar el intercambio. La dirección exacta aparece aquí al confirmar. Así los dos estáis cubiertos por las reglas de cancelación y las reseñas.
         </p>
       )}
+
+      {visibles.map((i) => (
+        <TarjetaIntercambio key={i.id} intercambio={i} yo={usuario.id} nombres={nombres} conversacion={id} cuotaVigente={cuotaVigente} />
+      ))}
 
       <ol className="flex-1 px-4 py-3.5 flex flex-col gap-2">
         {mensajes.length === 0 && <li className="text-sm text-gris text-center py-6">Saluda y cuenta qué fechas te interesan.</li>}
@@ -82,7 +113,17 @@ async function Conversacion({ params }: { params: PageProps<"/mensajes/[id]">["p
         })}
       </ol>
 
-      <Chat conversacion={id} nombre={conv.otro_nombre} suCasa={suCasa} miCasa={miCasa} saldo={saldo} confirmada={conv.confirmada} />
+      <Chat
+        conversacion={id}
+        nombre={conv.otro_nombre}
+        suCasa={suCasa}
+        miCasa={miCasa}
+        casaConPuntos={!soyDueno && casa?.modos.includes("puntos") ? casa : null}
+        saldo={saldo}
+        hoy={hoy}
+        confirmada={conv.confirmada}
+        hayPendiente={hayPendiente}
+      />
     </div>
   );
 }

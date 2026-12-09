@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ocultarContacto } from "@/lib/contacto";
+import { aIso } from "@/lib/calendario";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CASAS, MI_CASA } from "@/lib/data/casas";
 import { PanelAcuerdo } from "@/components/PanelAcuerdo";
@@ -92,7 +93,18 @@ export function MensajesDemo() {
         ))}
       </ol>
       {suCasa && (acuerdo ? (
-        <PanelAcuerdo nombre={abierta.nombre} suCasa={suCasa} miCasa={MI_CASA} saldo={150} onCerrar={() => setAcuerdo(false)} onEnviar={(t) => { anadir({ mio: true, sistema: true, texto: t }); setAcuerdo(false); }} />
+        <PanelAcuerdo
+          nombre={abierta.nombre}
+          suCasa={suCasa}
+          miCasa={MI_CASA}
+          saldo={150}
+          hoy={aIso(new Date())}
+          onCerrar={() => setAcuerdo(false)}
+          onEnviar={(p) => {
+            anadir({ mio: true, sistema: true, texto: `Propuesta de intercambio directo: tú del ${p.miLlegada} al ${p.miSalida} en ${suCasa.municipio}, ${abierta.nombre} del ${p.suLlegada} al ${p.suSalida} en ${MI_CASA.municipio}. ${p.compensar ? "Con compensación de puntos." : "Sin compensación."}\n(Ejemplo: en las casas reales la otra persona puede aceptarla desde el chat.)` });
+            setAcuerdo(false);
+          }}
+        />
       ) : (
         <div className="px-3 pb-2">
           <button type="button" onClick={() => setAcuerdo(true)} className="w-full border border-dashed border-pino text-pino bg-white font-semibold rounded-xl min-h-11 text-sm">

@@ -254,3 +254,39 @@ export async function direccionCasa(casaId: string) {
   const { data } = await sb.from("direcciones_casa").select("direccion,indicaciones").eq("casa_id", casaId).maybeSingle();
   return data as { direccion: string; indicaciones: string } | null;
 }
+
+export type EstanciaPropuesta = {
+  id: string;
+  huesped_id: string;
+  casa_id: string;
+  casa: string;
+  municipio: string;
+  llegada: string;
+  salida: string;
+  temporada: "alta" | "media" | "baja";
+  puntos_huesped: number;
+  puntos_anfitrion: number;
+};
+export type IntercambioChat = {
+  id: string;
+  modo: "puntos" | "directo" | "reciproco" | "cadena";
+  estado: "propuesto" | "aceptado" | "confirmado" | "en_curso" | "completado" | "cancelado" | "caducado";
+  propuesto_por: string | null;
+  caduca_en: string;
+  compensar: boolean;
+  estancias: EstanciaPropuesta[];
+};
+
+export async function intercambiosConversacion(conversacionId: string): Promise<IntercambioChat[]> {
+  const sb = await supabaseServidor();
+  if (!sb) return [];
+  const { data } = await sb.rpc("intercambios_conversacion", { p_conv: conversacionId });
+  return (data ?? []) as IntercambioChat[];
+}
+
+export async function tengoCuotaVigente(): Promise<boolean> {
+  const sb = await supabaseServidor();
+  if (!sb) return false;
+  const { data } = await sb.rpc("tengo_cuota_vigente");
+  return data === true;
+}

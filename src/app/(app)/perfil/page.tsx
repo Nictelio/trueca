@@ -74,6 +74,9 @@ async function CuentaReal() {
                   <Link href={`/perfil/casas/${c.id}/calendario`} className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">
                     Calendario
                   </Link>
+                  <Link href={`/perfil/casas/${c.id}/direccion`} className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">
+                    Dirección
+                  </Link>
                 </span>
                 {c.estado === "rechazada" && c.motivo_rechazo && (
                   <span className="basis-full text-xs text-suave">Motivo: {c.motivo_rechazo}</span>

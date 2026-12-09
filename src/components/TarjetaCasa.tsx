@@ -3,20 +3,19 @@ import type { Casa } from "@/lib/data/casas";
 import { MODOS } from "@/lib/data/casas";
 import { valorNoche } from "@/lib/points/formula";
 import { num } from "@/lib/format";
-import { IconoCasa } from "./Iconos";
+import { Paisaje } from "./Paisaje";
 
 export function TarjetaCasa({ casa, compacta = false }: { casa: Casa; compacta?: boolean }) {
   const desde = valorNoche(casa, "baja").huespedNoche;
   return (
     <Link
       href={`/casa/${casa.id}`}
-      className={`bg-white border border-linea rounded-2xl overflow-hidden flex ${compacta ? "flex-row" : "flex-col"} text-tinta hover:border-pino`}
+      className={`group bg-white border border-linea rounded-2xl overflow-hidden flex hover:shadow-lg transition-shadow ${compacta ? "flex-row" : "flex-col"} text-tinta hover:border-pino`}
     >
       <div
-        className={`relative flex items-center justify-center text-tinta/50 ${compacta ? "w-28 min-h-24" : "h-32"}`}
-        style={{ background: casa.tono }}
+        className={`relative overflow-hidden shrink-0 ${compacta ? "w-28 min-h-24" : "h-40"}`}
       >
-        <IconoCasa className="size-10" />
+        <Paisaje region={casa.region} className="absolute inset-0 size-full transition-transform duration-500 group-hover:scale-105" />
         {!compacta && (
           <>
             <span className="absolute top-2.5 left-2.5 bg-white text-pino-oscuro text-[11px] font-semibold rounded-full px-2 py-0.5">

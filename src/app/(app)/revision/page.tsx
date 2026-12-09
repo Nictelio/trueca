@@ -51,7 +51,7 @@ async function Panel() {
       {casas.map((c) => {
         const verificada = c.propietario?.identidad_estado === "verificada";
         return (
-          <li key={c.id} className="bg-white border border-linea rounded-2xl p-4 flex flex-col gap-3">
+          <li key={c.id} className="bg-white border border-linea rounded-3xl shadow-sm p-4 flex flex-col gap-3">
             <div>
               <h2 className="font-semibold">{c.titulo}</h2>
               <p className="text-xs text-gris">
@@ -81,7 +81,7 @@ export default function Revision() {
   return (
     <div className="px-5 pt-5 pb-8 flex flex-col gap-4">
       <header>
-        <h1 className="font-display text-2xl font-bold">Revisión de casas</h1>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Revisión de casas</h1>
         <p className="text-[13px] text-suave">
           Comprueba que la identidad está verificada y que la vivienda es del socio (nota simple o recibo del IBI) antes de publicar.
         </p>

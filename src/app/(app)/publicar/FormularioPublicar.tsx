@@ -36,7 +36,7 @@ export function FormularioPublicar() {
   if (enviado) {
     return (
       <div className="px-5 pt-10 pb-8 flex flex-col gap-3.5">
-        <h1 className="font-display text-2xl font-bold">¡Recibida! Tu casa está en revisión</h1>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">¡Recibida! Tu casa está en revisión</h1>
         <p className="text-sm leading-relaxed text-suave">
           «{titulo.trim() || "Tu casa"}» aparecerá en la búsqueda cuando comprobemos tu identidad y la titularidad de la
           vivienda. Mientras tanto ya puedes escribir a otros propietarios.
@@ -51,7 +51,7 @@ export function FormularioPublicar() {
 
   return (
     <form
-      className="px-5 pt-5 pb-8 flex flex-col gap-4"
+      className="px-5 pt-5 pb-8 flex flex-col gap-4 md:bg-white/95 md:rounded-3xl md:shadow-xl md:shadow-[#c9a77a]/15 md:border md:border-linea md:p-10 md:mx-5 md:mb-10"
       onSubmit={async (e) => {
         e.preventDefault();
         setError("");
@@ -87,7 +87,7 @@ export function FormularioPublicar() {
       }}
     >
       <header>
-        <h1 className="font-display text-2xl font-bold mb-1">Publica tu casa</h1>
+        <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-1">Publica tu casa</h1>
         <p className="text-sm text-suave leading-relaxed">Gratis. Antes de aparecer en la búsqueda verificamos que eres el propietario.</p>
       </header>
       <label className="flex flex-col gap-1.5 text-[13px] font-semibold">

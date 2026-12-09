@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Cabecera } from "@/components/Cabecera";
 import { BarraNavegacion } from "@/components/BarraNavegacion";
+import { Pie } from "@/components/Pie";
 
 export const metadata: Metadata = {
   title: {
@@ -27,9 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Saltar al contenido
         </a>
         <Cabecera />
-        <main id="contenido" className="flex-1 w-full max-w-3xl mx-auto pb-24">
+        <main id="contenido" className="flex-1 w-full pb-24 md:pb-0">
           {children}
         </main>
+        <Pie />
         <BarraNavegacion />
       </body>
     </html>

@@ -30,10 +30,10 @@ export interface Casa extends DatosCasa {
 // Datos de ejemplo, ficticios. Se sustituyen por la base de datos al conectar Supabase.
 export const CASAS: Casa[] = [
   {
-    id: "albarracin-piedra",
+    id: "molina-piedra",
     titulo: "Casa de piedra en el casco antiguo",
-    municipio: "Albarracín",
-    provincia: "Teruel",
+    municipio: "Molina de Aragón",
+    provincia: "Guadalajara",
     region: "interior",
     plazas: 6,
     tipo: "pueblo",
@@ -42,7 +42,7 @@ export const CASAS: Casa[] = [
     pocaOferta: true,
     valoracionMedia: 4.9,
     descripcion:
-      "Casa de tres plantas con vigas de madera, chimenea y un pequeño patio, a cinco minutos andando de la plaza. Ideal para senderismo y escapadas en otoño e invierno.",
+      "Casa de tres plantas con vigas de madera, chimenea y un pequeño patio, a cinco minutos andando de la plaza y bajo el castillo. Ideal para senderismo y escapadas en otoño e invierno.",
     anfitrion: { id: "marta", nombre: "Marta G." },
     modos: ["reciproco", "puntos", "cadena"],
     tono: "#dce7df",

@@ -83,3 +83,11 @@ export async function proponerDirecto(
 export async function responderPropuesta(conversacion: string, intercambio: string, aceptar: boolean): Promise<Resultado> {
   return rpcConversacion(conversacion, aceptar ? "aceptar_propuesta" : "retirar_o_rechazar", { p_intercambio: intercambio });
 }
+
+export async function cancelarIntercambio(conversacion: string, intercambio: string, motivo: string, fuerzaMayor: boolean): Promise<Resultado> {
+  return rpcConversacion(conversacion, "cancelar_intercambio", {
+    p_intercambio: intercambio,
+    p_motivo: motivo.trim().slice(0, 1000),
+    p_fuerza_mayor: fuerzaMayor,
+  });
+}

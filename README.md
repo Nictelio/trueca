@@ -93,3 +93,16 @@ Solo guardamos el resultado (verificada o no) y el id de la sesión; el document
 - Las propuestas caducan a las 72 horas. Solo puede haber una pendiente por conversación.
 - Cada anfitrión escribe la dirección exacta en `/perfil/casas/[id]/direccion`.
 - La cuota todavía no se cobra: la tarjeta solo avisa al huésped de que el viaje la activa.
+
+## Cancelaciones y tarea automática
+
+- Migración `supabase/migrations/0006_cancelar_y_liberar.sql`.
+- **Cancelar.** `cancelar_intercambio` aplica las reglas de `src/lib/points/cancelacion.ts`, copiadas en SQL en `reglas_cancelacion`. Si cambias una, cambia la otra.
+  - Solo antes de la primera llegada.
+  - Queda registro en `cancelaciones`.
+  - La fuerza mayor queda pendiente en `/revision`. Si se aprueba (`resolver_fuerza_mayor`), se devuelven los puntos retirados y se quita la marca.
+- **Tarea automática.** `tarea_periodica` se ejecuta cada hora con pg_cron y hace tres cosas:
+  - caduca las propuestas pendientes;
+  - pasa los intercambios a "en curso" y a "completado";
+  - paga a los anfitriones 48 h después de la llegada.
+- **Corrección.** Las comprobaciones del libro de puntos ahora se ejecutan como security definer.

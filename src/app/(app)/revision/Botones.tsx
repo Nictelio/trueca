@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { moderarResena, revisarCasa, verificarIdentidadManual } from "./acciones";
+import { moderarResena, resolverFuerzaMayor, revisarCasa, verificarIdentidadManual } from "./acciones";
 
 export function DecisionCasa({ casa, identidadVerificada }: { casa: string; identidadVerificada: boolean }) {
   const [estado, accion, enviando] = useActionState(revisarCasa, null);
@@ -82,6 +82,24 @@ export function ModerarResena({ resena, oculta }: { resena: string; oculta: bool
       >
         {oculta ? "Volver a mostrar" : "Ocultar reseña"}
       </button>
+      {estado && <p role="status" className={`text-xs ${estado.ok ? "text-pino-oscuro" : "text-[#a33]"}`}>{estado.mensaje}</p>}
+    </form>
+  );
+}
+
+export function ResolverFuerzaMayor({ intercambio }: { intercambio: string }) {
+  const [estado, accion, enviando] = useActionState(resolverFuerzaMayor, null);
+  return (
+    <form action={accion} className="flex flex-col gap-1.5">
+      <input type="hidden" name="intercambio" value={intercambio} />
+      <div className="flex gap-2">
+        <button type="submit" name="decision" value="denegar" disabled={enviando} className="border border-[#cbd0c8] bg-white text-sm font-semibold rounded-xl px-3 min-h-10 disabled:opacity-50">
+          Denegar
+        </button>
+        <button type="submit" name="decision" value="aprobar" disabled={enviando} className="bg-pino text-white text-sm font-semibold rounded-xl px-3 min-h-10 disabled:opacity-50">
+          Aprobar fuerza mayor
+        </button>
+      </div>
       {estado && <p role="status" className={`text-xs ${estado.ok ? "text-pino-oscuro" : "text-[#a33]"}`}>{estado.mensaje}</p>}
     </form>
   );

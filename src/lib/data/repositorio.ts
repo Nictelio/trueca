@@ -52,7 +52,13 @@ export function filaACasa(f: FilaCasa): Casa {
 export async function listarCasas(): Promise<{ casas: Casa[]; deEjemplo: boolean }> {
   const sb = await supabaseServidor();
   if (!sb) return { casas: CASAS, deEjemplo: true };
-  const { data, error } = await sb.from("casas").select(COLUMNAS_CASA).eq("estado", "publicada").limit(200);
+  const { data, error } = await sb
+    .from("casas")
+    .select(COLUMNAS_CASA)
+    .eq("estado", "publicada")
+    // Las casas cuyo anfitrión canceló hace poco salen al final.
+    .order("baja_busqueda_hasta", { ascending: true, nullsFirst: true })
+    .limit(200);
   if (error || !data?.length) return { casas: CASAS, deEjemplo: true };
   return { casas: await conMedias((data as FilaCasa[]).map(filaACasa)), deEjemplo: false };
 }

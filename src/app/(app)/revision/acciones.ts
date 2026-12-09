@@ -42,3 +42,16 @@ export async function moderarResena(_previo: Resultado, datos: FormData): Promis
   revalidatePath("/revision");
   return { ok: true, mensaje: ocultar ? "Reseña ocultada." : "Reseña visible de nuevo." };
 }
+
+export async function resolverFuerzaMayor(_previo: Resultado, datos: FormData): Promise<Resultado> {
+  const sb = await supabaseServidor();
+  if (!sb) return { ok: false, mensaje: "Supabase no está configurado." };
+  const aprobar = datos.get("decision") === "aprobar";
+  const { error } = await sb.rpc("resolver_fuerza_mayor", {
+    p_intercambio: String(datos.get("intercambio") ?? ""),
+    p_aprobar: aprobar,
+  });
+  if (error) return { ok: false, mensaje: error.message };
+  revalidatePath("/revision");
+  return { ok: true, mensaje: aprobar ? "Aprobada: se han devuelto los puntos y quitado la marca." : "Denegada: se mantienen las reglas normales." };
+}

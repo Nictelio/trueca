@@ -5,6 +5,7 @@ import type { IntercambioChat } from "@/lib/data/repositorio";
 import { pts } from "@/lib/format";
 import { CUOTA_ANUAL_EUR, CUOTA_FUNDADOR_EUR, requiereCuota } from "@/lib/points/config";
 import { responderPropuesta } from "../acciones";
+import { Cancelar } from "./Cancelar";
 
 const fecha = (iso: string) =>
   new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -25,12 +26,14 @@ export function TarjetaIntercambio({
   nombres,
   conversacion,
   cuotaVigente,
+  hoy,
 }: {
   intercambio: IntercambioChat;
   yo: string;
   nombres: Record<string, string>;
   conversacion: string;
   cuotaVigente: boolean;
+  hoy: string;
 }) {
   const [pendiente, iniciar] = useTransition();
   const [error, setError] = useState("");
@@ -105,6 +108,9 @@ export function TarjetaIntercambio({
         <p className="text-xs">
           Este viaje activa tu cuota anual ({CUOTA_FUNDADOR_EUR} € para fundadores, {CUOTA_ANUAL_EUR} € después). Los pagos aún no están activos: no se te ha cobrado nada.
         </p>
+      )}
+      {i.estado === "confirmado" && i.estancias.every((e) => e.llegada > hoy) && (
+        <Cancelar intercambio={i} yo={yo} hoy={hoy} conversacion={conversacion} />
       )}
       {error && <p role="alert" className="text-[#9a2a12]">{error}</p>}
     </article>

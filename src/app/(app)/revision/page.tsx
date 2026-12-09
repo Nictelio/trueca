@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BUCKET_DOCUMENTOS, urlFoto } from "@/lib/fotos";
 import { supabaseServidor, usuarioActual } from "@/lib/supabase/server";
 import {
   DecisionCasa,
@@ -67,6 +68,21 @@ async function Panel() {
     .eq("estado", "en_revision")
     .order("creada_en", { ascending: true });
   const casas = (data ?? []) as unknown as Pendiente[];
+  const ids = casas.map((c) => c.id);
+  const [{ data: fotos }, { data: docs }] = ids.length
+    ? await Promise.all([
+        sb.from("fotos_casa").select("casa_id,ruta").in("casa_id", ids).order("orden"),
+        sb.from("verificaciones_vivienda").select("casa_id,ruta_documento").in("casa_id", ids).eq("estado", "pendiente"),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const fotosDe = new Map<string, string[]>();
+  for (const f of (fotos ?? []) as { casa_id: string; ruta: string }[]) fotosDe.set(f.casa_id, [...(fotosDe.get(f.casa_id) ?? []), urlFoto(f.ruta)]);
+  const docsDe = new Map<string, string[]>();
+  for (const d of (docs ?? []) as { casa_id: string; ruta_documento: string | null }[]) {
+    if (!d.ruta_documento) continue;
+    const { data: firmada } = await sb.storage.from(BUCKET_DOCUMENTOS).createSignedUrl(d.ruta_documento, 600);
+    if (firmada) docsDe.set(d.casa_id, [...(docsDe.get(d.casa_id) ?? []), firmada.signedUrl]);
+  }
 
   if (casas.length === 0)
     return (
@@ -112,6 +128,33 @@ async function Panel() {
                 <VerificarPorVideollamada perfil={c.propietario.id} />
               )}
             </div>
+            {(fotosDe.get(c.id)?.length ?? 0) > 0 ? (
+              <ul className="flex gap-2 overflow-x-auto" aria-label="Fotos">
+                {fotosDe.get(c.id)!.map((u) => (
+                  <li key={u} className="shrink-0">
+                    <a href={u} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- miniaturas */}
+                      <img src={u} alt="" className="h-20 w-28 object-cover rounded-lg border border-linea" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-ocre">Sin fotos.</p>
+            )}
+            <p className="text-sm">
+              Documento de titularidad:{" "}
+              {(docsDe.get(c.id)?.length ?? 0) > 0 ? (
+                docsDe.get(c.id)!.map((u, i) => (
+                  <a key={u} href={u} target="_blank" rel="noreferrer" className="text-pino font-semibold mr-2">
+                    Ver documento{docsDe.get(c.id)!.length > 1 ? ` ${i + 1}` : ""}
+                  </a>
+                ))
+              ) : (
+                <span className="text-ocre font-semibold">no ha subido ninguno</span>
+              )}
+              <span className="block text-xs text-gris">El enlace caduca en 10 minutos y el documento se borra al aprobar o rechazar.</span>
+            </p>
             <DecisionCasa casa={c.id} identidadVerificada={verificada} />
           </li>
         );

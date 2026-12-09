@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { supabaseServidor } from "@/lib/supabase/server";
+import { BUCKET_DOCUMENTOS } from "@/lib/fotos";
 
 export type Resultado = { ok: boolean; mensaje: string } | null;
 
@@ -15,8 +16,27 @@ export async function revisarCasa(_previo: Resultado, datos: FormData): Promise<
   if (!aprobar && !motivo) return { ok: false, mensaje: "Escribe el motivo del rechazo: el propietario lo verá." };
   const { error } = await sb.rpc("revisar_casa", { p_casa: casa, p_aprobar: aprobar, p_motivo: motivo || null });
   if (error) return { ok: false, mensaje: error.message };
+  const borrado = await borrarDocumentos(sb, casa, aprobar, motivo);
   revalidatePath("/revision");
-  return { ok: true, mensaje: aprobar ? "Casa publicada." : "Casa rechazada. El propietario verá el motivo." };
+  const base = aprobar ? "Casa publicada." : "Casa rechazada. El propietario verá el motivo.";
+  return { ok: true, mensaje: borrado ? `${base} Documento borrado.` : `${base} Ojo: no se pudo borrar el documento; vuelve a intentarlo.` };
+}
+
+type Sb = NonNullable<Awaited<ReturnType<typeof supabaseServidor>>>;
+
+/** Regla legal: el justificante de titularidad se borra en cuanto se decide. */
+async function borrarDocumentos(sb: Sb, casa: string, aprobada: boolean, notas: string): Promise<boolean> {
+  const { data } = await sb.from("verificaciones_vivienda").select("id,ruta_documento").eq("casa_id", casa).eq("estado", "pendiente");
+  let ok = true;
+  for (const v of (data ?? []) as { id: string; ruta_documento: string | null }[]) {
+    if (v.ruta_documento) {
+      const { error } = await sb.storage.from(BUCKET_DOCUMENTOS).remove([v.ruta_documento]);
+      if (error) { ok = false; continue; }
+    }
+    const { error } = await sb.rpc("cerrar_verificacion_vivienda", { p_verificacion: v.id, p_aprobada: aprobada, p_notas: notas || null });
+    if (error) ok = false;
+  }
+  return ok;
 }
 
 export async function verificarIdentidadManual(_previo: Resultado, datos: FormData): Promise<Resultado> {

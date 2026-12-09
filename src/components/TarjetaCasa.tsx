@@ -15,7 +15,12 @@ export function TarjetaCasa({ casa, compacta = false }: { casa: Casa; compacta?:
       <div
         className={`relative overflow-hidden shrink-0 ${compacta ? "w-28 min-h-24" : "h-40"}`}
       >
-        <Paisaje region={casa.region} className="absolute inset-0 size-full transition-transform duration-500 group-hover:scale-105" />
+        {casa.fotos?.[0] ? (
+          // eslint-disable-next-line @next/next/no-img-element -- fotos ya reducidas al subir
+          <img src={casa.fotos[0]} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        ) : (
+          <Paisaje region={casa.region} className="absolute inset-0 size-full transition-transform duration-500 group-hover:scale-105" />
+        )}
         {!compacta && (
           <>
             <span className="absolute top-2.5 left-2.5 bg-white text-pino-oscuro text-[11px] font-semibold rounded-full px-2 py-0.5">

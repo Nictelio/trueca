@@ -25,6 +25,8 @@ export interface Casa extends DatosCasa {
   modos: Modo[];
   /** Color de relleno mientras no haya fotos reales. */
   tono: string;
+  /** URLs públicas de las fotos, en orden. Vacío si aún no tiene. */
+  fotos?: string[];
 }
 
 // Datos de ejemplo, ficticios. Se sustituyen por la base de datos al conectar Supabase.

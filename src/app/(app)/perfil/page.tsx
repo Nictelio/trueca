@@ -88,6 +88,9 @@ async function CuentaReal() {
                   <Link href={`/perfil/casas/${c.id}/editar`} className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">
                     Editar
                   </Link>
+                  <Link href={`/perfil/casas/${c.id}/fotos`} className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">
+                    Fotos
+                  </Link>
                   <Link href={`/perfil/casas/${c.id}/calendario`} className="text-xs font-semibold text-pino min-h-8 inline-flex items-center">
                     Calendario
                   </Link>

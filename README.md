@@ -53,6 +53,15 @@ Las casas nuevas se guardan "en revisión"; solo el equipo puede pasarlas a "pub
 3. En `/revision` verás las casas pendientes. Solo se puede publicar si la identidad del propietario está
    verificada (por Didit o a mano por videollamada). Si rechazas, el motivo es obligatorio y el propietario lo ve en su perfil.
 
+## Reseñas y calendario
+
+Ejecuta `supabase/migrations/0003_resenas_y_calendario.sql` en el *SQL Editor*.
+
+- **Calendario**: cada propietario marca sus periodos libres en *Mi perfil → Calendario*. La base de datos impide solapes.
+- **Reseñas**: solo tras una estancia realizada, en los dos sentidos, durante los 14 días siguientes a la salida.
+  Son ciegas: se publican cuando escriben los dos o pasan 14 días. Quien la recibe puede responder una vez.
+  El equipo puede ocultar (con motivo) insultos o datos personales desde `/revision`, nunca una reseña por ser negativa.
+
 ## Activar Didit (verificación de identidad)
 
 1. Crea la cuenta en Didit y un *workflow* de verificación de identidad (documento + prueba de vida).

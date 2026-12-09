@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { revisarCasa, verificarIdentidadManual } from "./acciones";
+import { moderarResena, revisarCasa, verificarIdentidadManual } from "./acciones";
 
 export function DecisionCasa({ casa, identidadVerificada }: { casa: string; identidadVerificada: boolean }) {
   const [estado, accion, enviando] = useActionState(revisarCasa, null);
@@ -61,6 +61,28 @@ export function VerificarPorVideollamada({ perfil }: { perfil: string }) {
       {estado && (
         <p role="status" className={`text-xs ${estado.ok ? "text-pino-oscuro" : "text-[#a33]"}`}>{estado.mensaje}</p>
       )}
+    </form>
+  );
+}
+
+export function ModerarResena({ resena, oculta }: { resena: string; oculta: boolean }) {
+  const [estado, accion, enviando] = useActionState(moderarResena, null);
+  return (
+    <form action={accion} className="flex flex-col gap-1.5">
+      <input type="hidden" name="resena" value={resena} />
+      {!oculta && (
+        <input name="motivo" placeholder="Motivo (insultos, datos personales…)" className="border border-[#cbd0c8] rounded-xl px-3 min-h-10 text-sm bg-white" />
+      )}
+      <button
+        type="submit"
+        name="accion"
+        value={oculta ? "mostrar" : "ocultar"}
+        disabled={enviando}
+        className="self-start border border-[#cbd0c8] bg-white text-sm font-semibold rounded-xl px-3 min-h-10 disabled:opacity-50"
+      >
+        {oculta ? "Volver a mostrar" : "Ocultar reseña"}
+      </button>
+      {estado && <p role="status" className={`text-xs ${estado.ok ? "text-pino-oscuro" : "text-[#a33]"}`}>{estado.mensaje}</p>}
     </form>
   );
 }

@@ -28,3 +28,17 @@ export async function verificarIdentidadManual(_previo: Resultado, datos: FormDa
   revalidatePath("/revision");
   return { ok: true, mensaje: "Identidad marcada como verificada por videollamada." };
 }
+
+export async function moderarResena(_previo: Resultado, datos: FormData): Promise<Resultado> {
+  const sb = await supabaseServidor();
+  if (!sb) return { ok: false, mensaje: "Supabase no está configurado." };
+  const ocultar = datos.get("accion") === "ocultar";
+  const { error } = await sb.rpc("moderar_resena", {
+    p_resena: String(datos.get("resena") ?? ""),
+    p_ocultar: ocultar,
+    p_motivo: String(datos.get("motivo") ?? "").trim() || null,
+  });
+  if (error) return { ok: false, mensaje: error.message };
+  revalidatePath("/revision");
+  return { ok: true, mensaje: ocultar ? "Reseña ocultada." : "Reseña visible de nuevo." };
+}
